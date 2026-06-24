@@ -1213,9 +1213,18 @@ const state = {
 /* ==================================================================
    Init — load persisted data
    ================================================================== */
+function getDefaultBanks() {
+  return [{"id":"bank_sample","title":"示例题库 - 计算机基础","questions":[{"id":"q1","type":"single","question":"CPU的中文含义是什么？","options":["中央处理器","内存","硬盘","显卡"],"answer":0,"explanation":"CPU（Central Processing Unit）即中央处理器。"},{"id":"q2","type":"single","question":"有效的IP地址是？","options":["256.1.1.1","192.168.1.1","192.168.1.256","192.168.1"],"answer":1,"explanation":"IP每段0-255。"},{"id":"q3","type":"single","question":"HTTP默认端口？","options":["21","443","80","8080"],"answer":2,"explanation":"HTTP=80，HTTPS=443。"},{"id":"q4","type":"single","question":"1010二进制转十进制？","options":["8","10","12","14"],"answer":1,"explanation":"1010 = 8+0+2+0 = 10"},{"id":"q5","type":"single","question":"哪个不是操作系统？","options":["Windows","Linux","Oracle","macOS"],"answer":2,"explanation":"Oracle是数据库。"},{"id":"q6","type":"multiple","question":"哪些是输出设备？（多选）","options":["显示器","键盘","打印机","鼠标"],"answer":[0,2],"explanation":"显示器和打印机是输出设备。"},{"id":"q7","type":"multiple","question":"哪些是TCP/IP协议？（多选）","options":["HTTP","TCP","IP","HTML"],"answer":[0,1,2],"explanation":"HTML是标记语言，不是协议。"},{"id":"q8","type":"single","question":"1GB=多少MB？","options":["100","512","1000","1024"],"answer":3,"explanation":"1GB=1024MB。"}],"importedAt":"2026-06-24T00:00:00.000Z","stats":{"totalAttempts":0,"correctAttempts":0,"lastPracticedAt":null}}];
+}
+
 function initState() {
   const banks = readLS(LS_KEYS.banks);
-  state.banks = Array.isArray(banks) ? banks : [];
+  if (Array.isArray(banks) && banks.length > 0) {
+    state.banks = banks;
+  } else {
+    state.banks = getDefaultBanks();
+    writeLS(LS_KEYS.banks, state.banks);
+  }
   const wb = readLS(LS_KEYS.wrongBook);
   state.wrongBook = (wb && typeof wb === 'object' && !Array.isArray(wb)) ? wb : {};
   const wbd = readLS(LS_KEYS.wrongBookDetails);
