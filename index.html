@@ -1,0 +1,3429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>卡片测验 - 刷题平台</title>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<style>
+/* ===== CSS Custom Properties ===== */
+:root {
+  --primary: #FF8C42;
+  --primary-hover: #E67A35;
+  --primary-light: #FFF0E5;
+  --primary-gradient: linear-gradient(135deg, #FF8C42, #FF6B6B);
+
+  --success: #22C55E;
+  --success-light: #F0FDF4;
+  --success-gradient: linear-gradient(135deg, #22C55E, #16A34A);
+  --error: #EF4444;
+  --error-light: #FEF2F2;
+  --warning: #F59E0B;
+  --warning-light: #FFFBEB;
+  --info: #3B82F6;
+  --info-light: #EFF6FF;
+
+  --bg: #F8F9FA;
+  --bg-alt: #F1F5F9;
+  --card-bg: #FFFFFF;
+  --text: #1E293B;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --border-light: #F1F5F9;
+  --divider: #F1F5F9;
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.10);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --transition-fast: 0.15s ease;
+  --transition: 0.25s ease;
+  --transition-slow: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  background: #EEF0F4;
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  width: 100%;
+  max-width: 520px;
+  min-height: 100vh;
+  background: var(--bg);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ===== Shared Components ===== */
+.screen {
+  padding: 20px 16px 32px;
+  min-height: 100vh;
+  animation: screenIn 0.25s ease;
+}
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.app-header {
+  text-align: center;
+  padding: 24px 0 8px;
+}
+
+.app-header .logo {
+  font-size: 32px;
+  margin-bottom: 4px;
+}
+
+.app-header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.app-header .subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-family: inherit;
+  white-space: nowrap;
+  outline: none;
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--primary-gradient);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(255,140,66,0.35);
+}
+
+.btn-primary:hover { box-shadow: 0 4px 12px rgba(255,140,66,0.45); transform: translateY(-1px); }
+
+.btn-success {
+  background: var(--success-gradient);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(34,197,94,0.3);
+}
+
+.btn-outline {
+  background: var(--card-bg);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+}
+
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+.btn-danger {
+  background: var(--error);
+  color: #fff;
+}
+
+.btn-sm { padding: 6px 14px; font-size: 13px; border-radius: var(--radius-sm); }
+.btn-lg { padding: 14px 28px; font-size: 16px; border-radius: var(--radius-lg); }
+.btn-block { width: 100%; }
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-new { background: var(--primary-light); color: var(--primary); }
+.badge-done { background: var(--success-light); color: var(--success); }
+
+/* ===== Home Screen ===== */
+.home-screen .header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.home-screen .header-row .actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bank-list { display: flex; flex-direction: column; gap: 12px; }
+
+.bank-card {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  border: 1.5px solid transparent;
+  position: relative;
+  overflow: hidden;
+}
+
+.bank-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary);
+}
+
+.bank-card .bank-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.bank-card .bank-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.bank-card .bank-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.bank-card .bank-stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.bank-card .accuracy {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bank-card .accuracy.high { color: var(--success); }
+.bank-card .accuracy.mid { color: var(--warning); }
+.bank-card .accuracy.low { color: var(--error); }
+
+.bank-card .last-practice {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Progress bar */
+.progress-bar {
+  height: 6px;
+  background: var(--border-light);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.progress-bar .progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width var(--transition-slow);
+  background: var(--primary-gradient);
+}
+
+.progress-bar .progress-fill.high { background: var(--success-gradient); }
+.progress-bar .progress-fill.mid { background: linear-gradient(135deg, #F59E0B, #F97316); }
+
+.bank-card .card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Empty States */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-state .empty-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+  opacity: 0.8;
+}
+
+.empty-state h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.empty-state p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+
+/* Wrong book quick access */
+.wrong-book-quick {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  border: 1.5px solid var(--border);
+  transition: all var(--transition);
+}
+
+.wrong-book-quick:hover {
+  border-color: var(--error);
+  box-shadow: var(--shadow-md);
+}
+
+.wrong-book-quick .wb-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wrong-book-quick .wb-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  background: var(--error-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.wrong-book-quick .wb-info .wb-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wrong-book-quick .wb-info .wb-count {
+  font-size: 12px;
+  color: var(--error);
+  font-weight: 500;
+}
+
+.wrong-book-quick .wb-arrow {
+  font-size: 18px;
+  color: var(--text-muted);
+}
+
+/* ===== Practice Screen ===== */
+.practice-screen .practice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.practice-screen .back-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+  font-family: inherit;
+}
+
+.practice-screen .back-btn:hover { background: var(--bg-alt); color: var(--text); }
+
+.practice-progress-info {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.progress-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 20px;
+}
+
+.progress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: all var(--transition);
+}
+
+.progress-dot.done { background: var(--success); }
+.progress-dot.current {
+  background: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-light);
+  animation: dotPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { box-shadow: 0 0 0 4px var(--primary-light); }
+  50% { box-shadow: 0 0 0 8px rgba(255,140,66,0.2); }
+}
+
+/* Question card */
+.question-card {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: 24px 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  animation: cardEnter 0.35s ease;
+  position: relative;
+}
+
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.question-card .q-number {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.question-card .q-text {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--text);
+  width: 100%;
+  word-break: break-word;
+}
+
+/* Option grid */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.option-btn {
+  background: var(--card-bg);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+  font-family: inherit;
+  color: var(--text);
+  position: relative;
+  word-break: break-word;
+  line-height: 1.5;
+  outline: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.option-btn .opt-letter {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-alt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.option-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.option-btn:hover .opt-letter {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* Option states */
+.option-btn.correct {
+  background: var(--success-light) !important;
+  border-color: var(--success) !important;
+  animation: correctPulse 0.5s ease;
+}
+
+.option-btn.correct .opt-letter {
+  background: var(--success) !important;
+  color: #fff !important;
+}
+
+.option-btn.wrong {
+  background: var(--error-light) !important;
+  border-color: var(--error) !important;
+  animation: wrongShake 0.5s ease;
+}
+
+.option-btn.wrong .opt-letter {
+  background: var(--error) !important;
+  color: #fff !important;
+}
+
+.option-btn.reveal-correct {
+  background: var(--success-light) !important;
+  border-color: var(--success) !important;
+}
+
+.option-btn.reveal-correct .opt-letter {
+  background: var(--success) !important;
+  color: #fff !important;
+}
+
+.option-btn.dimmed {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.option-btn.locked {
+  pointer-events: none;
+}
+
+/* Multi-select toggle styles */
+.option-btn.multi-selected {
+  border-color: var(--primary) !important;
+  background: var(--primary-light) !important;
+  box-shadow: 0 0 0 2px rgba(255,140,66,0.25);
+}
+
+.option-btn.multi-selected .opt-letter {
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+.option-btn .multi-check {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.option-btn.multi-selected .multi-check {
+  display: flex;
+}
+
+/* Question type badge */
+.type-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.type-badge.type-single {
+  background: var(--info-light);
+  color: var(--info);
+}
+
+.type-badge.type-multi {
+  background: var(--warning-light);
+  color: #D97706;
+}
+
+.type-badge.type-truefalse {
+  background: #ECFDF5;
+  color: #059669;
+}
+
+/* True/False option buttons */
+.option-btn.option-tf {
+  padding: 20px 16px;
+  font-size: 18px;
+  font-weight: 700;
+  justify-content: center;
+  text-align: center;
+  border-radius: var(--radius-lg);
+  min-height: 64px;
+  gap: 12px;
+}
+
+.option-btn.option-tf .tf-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.option-btn.option-tf .tf-icon-0 {
+  background: var(--success-light);
+  color: var(--success);
+}
+
+.option-btn.option-tf .tf-icon-1 {
+  background: var(--error-light);
+  color: var(--error);
+}
+
+.option-btn.option-tf:hover {
+  transform: scale(1.02);
+}
+
+.option-btn.option-tf.correct {
+  background: var(--success-light) !important;
+  border-color: var(--success) !important;
+  animation: correctPulse 0.5s ease;
+}
+
+.option-btn.option-tf.wrong {
+  background: var(--error-light) !important;
+  border-color: var(--error) !important;
+  animation: wrongShake 0.5s ease;
+}
+
+/* Multi-select feedback: missed and extra items */
+.feedback-detail {
+  font-size: 13px;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.feedback-detail.missed {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.feedback-detail.extra {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+@keyframes correctPulse {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes wrongShake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-6px); }
+  30% { transform: translateX(6px); }
+  45% { transform: translateX(-5px); }
+  60% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+  90% { transform: translateX(3px); }
+}
+
+/* Explanation panel */
+.explanation-panel {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-lg);
+  border-left: 4px solid var(--error);
+  animation: slideUp 0.35s ease;
+  margin-bottom: 12px;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.explanation-panel.correct-panel {
+  border-left-color: var(--success);
+}
+
+.explanation-panel .exp-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.explanation-panel .exp-header.wrong-header { color: var(--error); }
+.explanation-panel .exp-header.correct-header { color: var(--success); }
+
+.explanation-panel .exp-answer {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.explanation-panel .exp-answer strong { color: var(--success); }
+
+.explanation-panel .exp-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: var(--bg-alt);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  line-height: 1.6;
+  margin-top: 8px;
+}
+
+/* Keyboard hint */
+.keyboard-hint {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+/* Session summary */
+.session-summary {
+  text-align: center;
+  padding: 32px 20px;
+  animation: screenIn 0.4s ease;
+}
+
+.session-summary .trophy {
+  font-size: 72px;
+  margin-bottom: 12px;
+  animation: bounceIn 0.6s ease;
+}
+
+@keyframes bounceIn {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.15); }
+  70% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+.session-summary h2 {
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+
+.session-summary .stats-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.session-summary .stat-card {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  box-shadow: var(--shadow-sm);
+  min-width: 100px;
+}
+
+.session-summary .stat-card .stat-value {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.session-summary .stat-card .stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.session-summary .stat-card.success .stat-value { color: var(--success); }
+.session-summary .stat-card.accuracy-card .stat-value { color: var(--primary); }
+
+.session-summary .result-msg {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.session-summary .actions-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Quit confirm modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-dialog {
+  background: var(--card-bg);
+  border-radius: var(--radius-xl);
+  padding: 28px 24px;
+  margin: 20px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  max-width: 340px;
+  width: 100%;
+}
+
+.modal-dialog h3 { font-size: 17px; margin-bottom: 8px; }
+.modal-dialog p { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; }
+.modal-dialog .modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  padding: 12px 24px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 1.7s forwards;
+  box-shadow: var(--shadow-lg);
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.toast.success { background: var(--success); }
+.toast.error { background: var(--error); }
+.toast.warning { background: var(--warning); color: var(--text); }
+
+/* ===== Wrong Book Screen ===== */
+.wrong-screen .wb-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.wrong-screen .wb-filter-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.wrong-screen .filter-chip {
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1.5px solid var(--border);
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-family: inherit;
+  color: var(--text-secondary);
+}
+
+.wrong-screen .filter-chip.active {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.wrong-screen .filter-chip:hover { border-color: var(--primary); }
+
+/* Accordion */
+.wb-bank-group {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  margin-bottom: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.wb-bank-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  transition: background var(--transition-fast);
+}
+
+.wb-bank-header:hover { background: var(--bg-alt); }
+
+.wb-bank-header .wb-bank-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wb-bank-header .wb-bank-count {
+  font-size: 12px;
+  color: var(--error);
+  background: var(--error-light);
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+.wb-bank-header .chevron {
+  transition: transform var(--transition);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.wb-bank-header .chevron.open { transform: rotate(180deg); }
+
+.wb-question-list {
+  border-top: 1px solid var(--divider);
+}
+
+.wb-question-item {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--divider);
+  transition: background var(--transition-fast);
+}
+
+.wb-question-item:last-child { border-bottom: none; }
+
+.wb-question-item .wq-question {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.wb-question-item .wq-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.wb-question-item .wq-your { color: var(--error); }
+.wb-question-item .wq-correct { color: var(--success); font-weight: 500; }
+
+.wb-question-item .wq-explanation {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-alt);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+  margin-top: 8px;
+}
+
+.review-btn-row {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+/* ===== Import / Export Screen ===== */
+.import-screen .tab-row {
+  display: flex;
+  gap: 0;
+  margin-bottom: 20px;
+  background: var(--bg-alt);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+
+.import-screen .tab-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+  font-family: inherit;
+  color: var(--text-secondary);
+}
+
+.import-screen .tab-btn.active {
+  background: var(--card-bg);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Drop zone */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  margin-bottom: 16px;
+  background: var(--card-bg);
+}
+
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.drop-zone .dz-icon { font-size: 40px; margin-bottom: 8px; }
+.drop-zone .dz-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.drop-zone .dz-hint { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+/* Textarea */
+.json-textarea {
+  width: 100%;
+  min-height: 160px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  font-size: 13px;
+  font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+  resize: vertical;
+  background: var(--card-bg);
+  color: var(--text);
+  transition: border-color var(--transition);
+  line-height: 1.5;
+}
+
+.json-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.json-textarea::placeholder { color: var(--text-muted); }
+
+/* Validation result */
+.validation-result {
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.validation-result.pass { background: var(--success-light); color: #166534; }
+.validation-result.fail { background: var(--error-light); color: #991B1B; }
+
+.validation-result .val-errors {
+  margin-top: 8px;
+  padding-left: 18px;
+  line-height: 1.8;
+}
+
+.validation-result .val-preview {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Export list */
+.export-list { display: flex; flex-direction: column; gap: 8px; }
+
+.export-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.export-item .exp-bank-info .exp-bank-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.export-item .exp-bank-info .exp-bank-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* File input hidden */
+.file-input-hidden { display: none; }
+
+/* ===== Responsive ===== */
+@media (max-width: 400px) {
+  .options-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .session-summary .stats-row { flex-direction: column; align-items: center; }
+  .bank-card .bank-stats { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+
+@media (min-width: 401px) and (max-width: 520px) {
+  .session-summary .stats-row { gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+(function() {
+'use strict';
+
+/* ==================================================================
+   Data Layer — localStorage helpers
+   ================================================================== */
+const LS_KEYS = {
+  banks: 'cardquiz_banks',
+  wrongBook: 'cardquiz_wrong_book',
+  wrongBookDetails: 'cardquiz_wrong_book_details',
+  settings: 'cardquiz_settings',
+};
+
+function readLS(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    console.warn('LS read error for', key, e);
+    return null;
+  }
+}
+
+function writeLS(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    if (e.name === 'QuotaExceededError') {
+      showToast('存储空间不足，请清理一些题库后重试', 'error');
+    }
+    console.error('LS write error:', e);
+    return false;
+  }
+}
+
+/* ==================================================================
+   App State
+   ================================================================== */
+const state = {
+  screen: 'home',
+  banks: [],
+  wrongBook: {},         // { bankId: [questionId, ...] }
+  wrongBookDetails: {},  // { bankId: { questionId: lastWrongAnswerIndex } }
+  activeBankIndex: null,
+  currentQuestionIndex: 0,
+  sessionQuestions: [],
+  sessionAnswers: [],    // { questionId, selectedIndex, isCorrect }
+  sessionComplete: false,
+  isReviewMode: false,   // true when practicing wrong questions
+  inputLocked: false,
+  multiSelections: {},   // { optionIndex: true } — current multi-select toggles
+};
+
+/* ==================================================================
+   Init — load persisted data
+   ================================================================== */
+function initState() {
+  const banks = readLS(LS_KEYS.banks);
+  state.banks = Array.isArray(banks) ? banks : [];
+  const wb = readLS(LS_KEYS.wrongBook);
+  state.wrongBook = (wb && typeof wb === 'object' && !Array.isArray(wb)) ? wb : {};
+  const wbd = readLS(LS_KEYS.wrongBookDetails);
+  state.wrongBookDetails = (wbd && typeof wbd === 'object' && !Array.isArray(wbd)) ? wbd : {};
+}
+
+/* ==================================================================
+   Navigation
+   ================================================================== */
+function navigate(screen) {
+  state.screen = screen;
+  state.inputLocked = false;
+  render();
+  document.getElementById('app').scrollTop = 0;
+}
+
+/* ==================================================================
+   Main Render Dispatcher
+   ================================================================== */
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  switch (state.screen) {
+    case 'home': renderHome(app); break;
+    case 'practice': renderPractice(app); break;
+    case 'wrongBook': renderWrongBook(app); break;
+    case 'import': renderImport(app); break;
+    default: renderHome(app);
+  }
+}
+
+/* ==================================================================
+   Toast
+   ================================================================== */
+function showToast(message, type) {
+  type = type || 'success';
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(function() {
+    if (toast.parentNode) toast.parentNode.removeChild(toast);
+  }, 2200);
+}
+
+/* ==================================================================
+   Utility Helpers
+   ================================================================== */
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function formatDate(isoStr) {
+  if (!isoStr) return '从未练习';
+  var d = new Date(isoStr);
+  var now = new Date();
+  var diff = now - d;
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+  if (diff < 172800000) return '昨天';
+  if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+function accuracyClass(pct) {
+  if (pct >= 80) return 'high';
+  if (pct >= 50) return 'mid';
+  return 'low';
+}
+
+function getLetter(index) {
+  return String.fromCharCode(65 + index); // A, B, C, D
+}
+
+function totalWrongCount() {
+  var count = 0;
+  Object.keys(state.wrongBook).forEach(function(bankId) {
+    count += (state.wrongBook[bankId] || []).length;
+  });
+  return count;
+}
+
+/* ==================================================================
+   HOME SCREEN
+   ================================================================== */
+function renderHome(app) {
+  app.innerHTML = [
+    '<div class="screen home-screen">',
+      '<div class="app-header">',
+        '<div class="logo">🃏</div>',
+        '<h1>卡片测验</h1>',
+        '<p class="subtitle">掌握知识，从练习开始</p>',
+      '</div>',
+      '<div class="header-row">',
+        '<span style="font-weight:700;font-size:15px;">📚 我的题库</span>',
+        '<div class="actions">',
+          '<button class="btn btn-outline btn-sm" data-action="go-import">📥 导入</button>',
+        '</div>',
+      '</div>',
+      renderBankList(),
+      state.banks.length === 0 ? renderEmptyHome() : '',
+      renderWrongBookQuick(),
+    '</div>'
+  ].join('');
+
+  if (state.banks.length > 0) {
+    app.innerHTML += '<div style="text-align:center;margin-top:12px;">' +
+      '<button class="btn btn-outline btn-sm" data-action="go-import">+ 导入新题库</button>' +
+      '</div>';
+  }
+}
+
+function renderBankList() {
+  if (state.banks.length === 0) return '';
+  return '<div class="bank-list">' +
+    state.banks.map(function(bank, idx) {
+      var stats = bank.stats || { totalAttempts: 0, correctAttempts: 0 };
+      var pct = stats.totalAttempts > 0 ? Math.round(stats.correctAttempts / stats.totalAttempts * 100) : 0;
+      var wbCount = (state.wrongBook[bank.id] || []).length;
+      var cls = accuracyClass(pct);
+      return [
+        '<div class="bank-card" data-action="start-practice" data-bank-index="' + idx + '">',
+          '<div class="bank-header">',
+            '<div>',
+              '<div class="bank-title">📚 ' + escHtml(bank.title) + '</div>',
+              '<div class="bank-count">' + bank.questions.length + ' 题' + (wbCount > 0 ? ' · <span style="color:var(--error)">' + wbCount + ' 错题</span>' : '') + '</div>',
+            '</div>',
+            stats.totalAttempts === 0 ? '<span class="badge badge-new">新</span>' : (pct === 100 ? '<span class="badge badge-done">✓ 全对</span>' : ''),
+          '</div>',
+          stats.totalAttempts > 0 ? [
+            '<div class="bank-stats">',
+              '<span class="accuracy ' + cls + '">正确率 ' + pct + '%</span>',
+              '<span class="last-practice">上次: ' + formatDate(stats.lastPracticedAt) + '</span>',
+            '</div>',
+            '<div class="progress-bar"><div class="progress-fill ' + cls + '" style="width:' + pct + '%"></div></div>',
+          ].join('') : '<div class="bank-stats"><span class="last-practice" style="color:var(--text-muted);">尚未练习</span></div>',
+          '<div class="card-actions">',
+            '<button class="btn btn-primary btn-sm" data-action="start-practice" data-bank-index="' + idx + '">▶ 开始练习</button>',
+            '<button class="btn btn-outline btn-sm" data-action="delete-bank" data-bank-index="' + idx + '" style="color:var(--text-muted);">🗑</button>',
+          '</div>',
+        '</div>'
+      ].join('');
+    }).join('') +
+    '</div>';
+}
+
+function renderEmptyHome() {
+  return [
+    '<div class="empty-state">',
+      '<div class="empty-icon">📦</div>',
+      '<h3>还没有题库</h3>',
+      '<p>点击下方按钮<br>导入你的第一份题库吧</p>',
+      '<button class="btn btn-primary btn-lg" data-action="go-import">📥 导入题库</button>',
+    '</div>'
+  ].join('');
+}
+
+function renderWrongBookQuick() {
+  var count = totalWrongCount();
+  if (count === 0) return '';
+  return [
+    '<div class="wrong-book-quick" data-action="go-wrong-book">',
+      '<div class="wb-left">',
+        '<div class="wb-icon">📕</div>',
+        '<div class="wb-info">',
+          '<div class="wb-title">错题本</div>',
+          '<div class="wb-count">' + count + ' 道待复习</div>',
+        '</div>',
+      '</div>',
+      '<span class="wb-arrow">▶</span>',
+    '</div>'
+  ].join('');
+}
+
+/* ==================================================================
+   PRACTICE SCREEN
+   ================================================================== */
+function startPractice(bankIndex, reviewMode) {
+  reviewMode = reviewMode || false;
+  var bank = state.banks[bankIndex];
+  if (!bank) return;
+
+  state.activeBankIndex = bankIndex;
+  state.isReviewMode = reviewMode;
+
+  var questions;
+  if (reviewMode) {
+    var wrongIds = state.wrongBook[bank.id] || [];
+    questions = bank.questions.filter(function(q) { return wrongIds.indexOf(q.id) !== -1; });
+    if (questions.length === 0) {
+      showToast('该题库没有错题，太棒了！', 'success');
+      return;
+    }
+  } else {
+    questions = bank.questions.slice();
+  }
+
+  state.sessionQuestions = shuffle(questions);
+  state.currentQuestionIndex = 0;
+  state.sessionAnswers = [];
+  state.sessionComplete = false;
+  state.inputLocked = false;
+  navigate('practice');
+}
+
+function renderPractice(app) {
+  if (state.sessionComplete) {
+    renderSessionSummary(app);
+    return;
+  }
+
+  var q = state.sessionQuestions[state.currentQuestionIndex];
+  if (!q) { navigate('home'); return; }
+
+  var bank = state.banks[state.activeBankIndex];
+  var total = state.sessionQuestions.length;
+  var current = state.currentQuestionIndex + 1;
+  var isMulti = q.type === 'multiple';
+
+  // Reset multi-selections for new question
+  state.multiSelections = {};
+
+  var dotsHtml = '';
+  for (var i = 0; i < total; i++) {
+    var dotClass = 'progress-dot';
+    if (i < state.currentQuestionIndex) dotClass += ' done';
+    else if (i === state.currentQuestionIndex) dotClass += ' current';
+    dotsHtml += '<div class="' + dotClass + '"></div>';
+  }
+
+  var isTF = q.type === 'truefalse';
+
+  var typeLabel = '';
+  if (isTF) typeLabel = '<span class="type-badge type-truefalse">【判断题】</span>';
+  else if (isMulti) typeLabel = '<span class="type-badge type-multi">【多选题】</span>';
+  else typeLabel = '<span class="type-badge type-single">【单选题】</span>';
+
+  var optionsHtml;
+  if (isTF) {
+    // True/false: 2 big buttons
+    var tfLabels = [q.options[0] || '对', q.options[1] || '错'];
+    var tfIcons = ['✓', '✗'];
+    optionsHtml = tfLabels.map(function(opt, idx) {
+      return '<button class="option-btn option-tf" data-action="select-answer" data-option="' + idx + '">' +
+        '<span class="tf-icon tf-icon-' + idx + '">' + tfIcons[idx] + '</span>' +
+        '<span class="opt-text">' + escHtml(opt) + '</span>' +
+      '</button>';
+    }).join('');
+  } else {
+    optionsHtml = q.options.map(function(opt, idx) {
+      var action = isMulti ? 'toggle-multi' : 'select-answer';
+      return '<button class="option-btn" data-action="' + action + '" data-option="' + idx + '">' +
+        '<span class="opt-letter">' + getLetter(idx) + '</span>' +
+        '<span class="opt-text">' + escHtml(opt) + '</span>' +
+        (isMulti ? '<span class="multi-check">✓</span>' : '') +
+      '</button>';
+    }).join('');
+  }
+
+  var submitBtn = isMulti
+    ? '<button class="btn btn-primary btn-block" data-action="submit-multi" id="submit-multi-btn" style="margin-top:12px;display:none;" disabled>提交答案</button>'
+    : '';
+
+  var hintText = isMulti
+    ? '点击选项选中/取消，选择完毕后点击"提交答案"'
+    : isTF
+      ? '点击"对"或"错"选择答案'
+      : '按 1-4 或 A-D 选择答案';
+
+  app.innerHTML = [
+    '<div class="screen practice-screen">',
+      '<div class="practice-top">',
+        '<button class="back-btn" data-action="quit-practice">← 退出</button>',
+        '<span class="practice-progress-info">' + escHtml(bank.title) + ' · 第 ' + current + '/' + total + ' 题</span>',
+        '<div style="width:40px;"></div>',
+      '</div>',
+      '<div class="progress-dots">' + dotsHtml + '</div>',
+      '<div class="question-card" id="question-card">',
+        '<span class="q-number">第 ' + current + ' 题 ' + typeLabel + '</span>',
+        '<div class="q-text">' + escHtml(q.question) + '</div>',
+      '</div>',
+      '<div class="options-grid" id="options-grid">',
+        optionsHtml,
+      '</div>',
+      submitBtn,
+      '<div id="feedback-area"></div>',
+      '<p class="keyboard-hint">' + hintText + '</p>',
+    '</div>'
+  ].join('');
+}
+
+// Get answer as array (handles both single number and array)
+function getAnswerArray(answer) {
+  if (Array.isArray(answer)) return answer.slice();
+  return [answer];
+}
+
+// Check if two arrays contain the same elements (order-independent)
+function setsEqual(a, b) {
+  if (a.length !== b.length) return false;
+  var sortedA = a.slice().sort(function(x,y){return x-y;});
+  var sortedB = b.slice().sort(function(x,y){return x-y;});
+  for (var i = 0; i < sortedA.length; i++) {
+    if (sortedA[i] !== sortedB[i]) return false;
+  }
+  return true;
+}
+
+// Format answer array to letters string: [0,1,3] → "A、B、D"
+function formatAnswerLetters(indices) {
+  return indices.map(function(i) { return getLetter(i); }).join('、');
+}
+
+// Format answer for display: [0,1] + question → "A. 选项A、B. 选项B" or "对、错" for T/F
+function formatAnswerDisplay(q, indices) {
+  if (q.type === 'truefalse') {
+    return indices.map(function(i) { return escHtml(q.options[i]); }).join('、');
+  }
+  return indices.map(function(i) { return getLetter(i) + '. ' + escHtml(q.options[i]); }).join('、');
+}
+
+// Single-choice answer selection
+function selectAnswer(optionIndex) {
+  if (state.inputLocked) return;
+  state.inputLocked = true;
+
+  var q = state.sessionQuestions[state.currentQuestionIndex];
+  var correctAnswers = getAnswerArray(q.answer);
+  var isCorrect = correctAnswers.length === 1 && correctAnswers[0] === optionIndex;
+  var bank = state.banks[state.activeBankIndex];
+
+  state.sessionAnswers.push({
+    questionId: q.id,
+    selectedIndex: optionIndex,
+    isCorrect: isCorrect,
+  });
+
+  if (!bank.stats) bank.stats = { totalAttempts: 0, correctAttempts: 0, lastPracticedAt: null };
+  bank.stats.totalAttempts++;
+  if (isCorrect) bank.stats.correctAttempts++;
+  bank.stats.lastPracticedAt = new Date().toISOString();
+  saveBanks();
+
+  if (!isCorrect) {
+    addToWrongBook(bank.id, q.id, optionIndex);
+  } else if (state.isReviewMode) {
+    removeFromWrongBook(bank.id, q.id);
+  }
+
+  highlightOptions(correctAnswers, [optionIndex], isCorrect);
+  showFeedback(q, [optionIndex], isCorrect);
+
+  if (isCorrect) {
+    setTimeout(function() { advanceQuestion(); }, 900);
+  }
+}
+
+// Toggle option in multi-select mode
+function toggleMultiOption(optionIndex) {
+  if (state.inputLocked) return;
+
+  if (state.multiSelections[optionIndex]) {
+    delete state.multiSelections[optionIndex];
+  } else {
+    state.multiSelections[optionIndex] = true;
+  }
+
+  // Update button visuals
+  var buttons = document.querySelectorAll('#options-grid .option-btn');
+  buttons.forEach(function(btn, idx) {
+    if (state.multiSelections[idx]) {
+      btn.classList.add('multi-selected');
+    } else {
+      btn.classList.remove('multi-selected');
+    }
+  });
+
+  // Show/hide submit button
+  var submitBtn = document.getElementById('submit-multi-btn');
+  if (submitBtn) {
+    var selectedCount = Object.keys(state.multiSelections).length;
+    submitBtn.style.display = selectedCount > 0 ? 'flex' : 'none';
+    submitBtn.disabled = selectedCount === 0;
+    submitBtn.textContent = '提交答案（已选 ' + selectedCount + ' 项）';
+  }
+}
+
+// Submit multi-select answer
+function submitMultipleAnswer() {
+  var selectedIndices = Object.keys(state.multiSelections).map(Number);
+  if (selectedIndices.length === 0) return;
+  if (state.inputLocked) return;
+  state.inputLocked = true;
+
+  var q = state.sessionQuestions[state.currentQuestionIndex];
+  var correctAnswers = getAnswerArray(q.answer);
+  var isCorrect = setsEqual(selectedIndices, correctAnswers);
+  var bank = state.banks[state.activeBankIndex];
+
+  state.sessionAnswers.push({
+    questionId: q.id,
+    selectedIndex: selectedIndices,
+    isCorrect: isCorrect,
+  });
+
+  if (!bank.stats) bank.stats = { totalAttempts: 0, correctAttempts: 0, lastPracticedAt: null };
+  bank.stats.totalAttempts++;
+  if (isCorrect) bank.stats.correctAttempts++;
+  bank.stats.lastPracticedAt = new Date().toISOString();
+  saveBanks();
+
+  if (!isCorrect) {
+    addToWrongBook(bank.id, q.id, selectedIndices);
+  } else if (state.isReviewMode) {
+    removeFromWrongBook(bank.id, q.id);
+  }
+
+  highlightMultiOptions(correctAnswers, selectedIndices, isCorrect);
+  showFeedback(q, selectedIndices, isCorrect);
+
+  if (isCorrect) {
+    setTimeout(function() { advanceQuestion(); }, 1200);
+  }
+}
+
+function highlightOptions(correctIndices, selectedIndices, isCorrect) {
+  var buttons = document.querySelectorAll('#options-grid .option-btn');
+  buttons.forEach(function(btn, idx) {
+    btn.classList.add('locked');
+    var isSelected = selectedIndices.indexOf(idx) !== -1;
+    var isCorrectOption = correctIndices.indexOf(idx) !== -1;
+
+    if (isCorrect && isSelected) {
+      btn.classList.add('correct');
+    } else if (!isCorrect && isSelected && !isCorrectOption) {
+      btn.classList.add('wrong');
+    } else if (!isCorrect && isCorrectOption) {
+      btn.classList.add('reveal-correct');
+    } else {
+      btn.classList.add('dimmed');
+    }
+  });
+}
+
+function highlightMultiOptions(correctIndices, selectedIndices, isCorrect) {
+  var buttons = document.querySelectorAll('#options-grid .option-btn');
+  buttons.forEach(function(btn, idx) {
+    btn.classList.add('locked');
+    btn.querySelector('.multi-check').style.display = 'none';
+    var isSelected = selectedIndices.indexOf(idx) !== -1;
+    var isCorrectOption = correctIndices.indexOf(idx) !== -1;
+
+    if (isCorrectOption && isSelected) {
+      // Correctly selected
+      btn.classList.add('correct');
+    } else if (isCorrectOption && !isSelected) {
+      // Should have been selected but wasn't (miss)
+      btn.classList.add('reveal-correct');
+    } else if (!isCorrectOption && isSelected) {
+      // Incorrectly selected
+      btn.classList.add('wrong');
+    } else {
+      btn.classList.add('dimmed');
+    }
+  });
+
+  // Hide submit button
+  var submitBtn = document.getElementById('submit-multi-btn');
+  if (submitBtn) submitBtn.style.display = 'none';
+}
+
+function showFeedback(q, selectedIndices, isCorrect) {
+  var area = document.getElementById('feedback-area');
+  var isMulti = q.type === 'multiple';
+  var isTF = q.type === 'truefalse';
+  var correctIndices = getAnswerArray(q.answer);
+
+  if (isCorrect) {
+    area.innerHTML = [
+      '<div class="explanation-panel correct-panel">',
+        '<div class="exp-header correct-header">✅ 回答正确！</div>',
+        (isMulti || isTF) ? '<div class="exp-answer">正确答案：<strong>' + formatAnswerDisplay(q, correctIndices) + '</strong></div>' : '',
+        q.explanation ? '<div class="exp-text">💡 ' + escHtml(q.explanation) + '</div>' : '',
+      '</div>'
+    ].join('');
+  } else {
+    var userAnswerStr = formatAnswerDisplay(q, selectedIndices);
+    var correctAnswerStr = formatAnswerDisplay(q, correctIndices);
+
+    var errorMsgs = [];
+    if (isMulti) {
+      var missedIndices = correctIndices.filter(function(i) { return selectedIndices.indexOf(i) === -1; });
+      var extraIndices = selectedIndices.filter(function(i) { return correctIndices.indexOf(i) === -1; });
+      if (missedIndices.length > 0) {
+        errorMsgs.push('漏选：' + formatAnswerDisplay(q, missedIndices));
+      }
+      if (extraIndices.length > 0) {
+        errorMsgs.push('多选：' + formatAnswerDisplay(q, extraIndices));
+      }
+    }
+
+    area.innerHTML = [
+      '<div class="explanation-panel">',
+        '<div class="exp-header wrong-header">❌ 回答错误</div>',
+        '<div class="exp-answer">你的答案：<span style="color:var(--error);text-decoration:line-through;">' + userAnswerStr + '</span></div>',
+        errorMsgs.length > 0 ? '<div class="exp-answer" style="color:var(--warning);">' + errorMsgs.join('；') + '</div>' : '',
+        '<div class="exp-answer">正确答案：<strong>' + correctAnswerStr + '</strong></div>',
+        q.explanation ? '<div class="exp-text">💡 ' + escHtml(q.explanation) + '</div>' : '',
+        '<button class="btn btn-primary btn-block" style="margin-top:12px;" data-action="continue-practice">继续 →</button>',
+      '</div>'
+    ].join('');
+  }
+}
+
+function advanceQuestion() {
+  state.inputLocked = false;
+  state.multiSelections = {};
+  if (state.currentQuestionIndex < state.sessionQuestions.length - 1) {
+    state.currentQuestionIndex++;
+    render();
+  } else {
+    state.sessionComplete = true;
+    render();
+  }
+}
+
+function renderSessionSummary(app) {
+  var total = state.sessionAnswers.length;
+  var correct = state.sessionAnswers.filter(function(a) { return a.isCorrect; }).length;
+  var pct = total > 0 ? Math.round(correct / total * 100) : 0;
+  var wrongCount = total - correct;
+  var bank = state.banks[state.activeBankIndex];
+
+  var emoji, msg;
+  if (pct === 100) { emoji = '🏆'; msg = '全部正确，太厉害了！'; }
+  else if (pct >= 80) { emoji = '🎉'; msg = '表现优秀，继续加油！'; }
+  else if (pct >= 60) { emoji = '💪'; msg = '还有进步空间，再练一次吧！'; }
+  else { emoji = '📖'; msg = '别灰心，多练习就会进步的！'; }
+
+  app.innerHTML = [
+    '<div class="screen"><div class="session-summary">',
+      '<div class="trophy">' + emoji + '</div>',
+      '<h2>练习完成！</h2>',
+      '<div class="stats-row">',
+        '<div class="stat-card success"><div class="stat-value">' + correct + '/' + total + '</div><div class="stat-label">正确</div></div>',
+        '<div class="stat-card accuracy-card"><div class="stat-value">' + pct + '%</div><div class="stat-label">正确率</div></div>',
+      '</div>',
+      '<p class="result-msg">' + msg + (wrongCount > 0 ? ' 错题数：' + wrongCount + ' 道' : '') + '</p>',
+      '<div class="actions-row">',
+        wrongCount > 0 ? '<button class="btn btn-outline btn-block" data-action="review-wrong">📕 复习错题 (' + wrongCount + '道)</button>' : '',
+        '<button class="btn btn-primary btn-block" data-action="retry-practice">🔄 再来一次</button>',
+        '<button class="btn btn-outline btn-block" data-action="go-home">🏠 返回首页</button>',
+      '</div>',
+    '</div></div>'
+  ].join('');
+}
+
+function quitPractice() {
+  if (state.sessionAnswers.length > 0 && !state.sessionComplete) {
+    showQuitConfirm();
+  } else {
+    navigate('home');
+  }
+}
+
+function showQuitConfirm() {
+  var overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'quit-modal';
+  overlay.innerHTML = [
+    '<div class="modal-dialog">',
+      '<h3>确定要退出吗？</h3>',
+      '<p>当前练习进度将不会保存。</p>',
+      '<div class="modal-actions">',
+        '<button class="btn btn-outline" id="modal-cancel">继续练习</button>',
+        '<button class="btn btn-danger" id="modal-quit">退出</button>',
+      '</div>',
+    '</div>'
+  ].join('');
+  document.body.appendChild(overlay);
+
+  document.getElementById('modal-cancel').addEventListener('click', function() {
+    var el = document.getElementById('quit-modal');
+    if (el) el.remove();
+  });
+  document.getElementById('modal-quit').addEventListener('click', function() {
+    var el = document.getElementById('quit-modal');
+    if (el) el.remove();
+    navigate('home');
+  });
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) { var el = document.getElementById('quit-modal'); if (el) el.remove(); }
+  });
+}
+
+/* ==================================================================
+   WRONG BOOK
+   ================================================================== */
+function renderWrongBook(app) {
+  var allEntries = getWrongBookEntries();
+
+  if (allEntries.length === 0) {
+    app.innerHTML = [
+      '<div class="screen wrong-screen">',
+        '<div class="practice-top">',
+          '<button class="back-btn" data-action="go-home">← 返回</button>',
+          '<span style="font-weight:700;font-size:16px;">📕 错题本</span>',
+          '<div style="width:40px;"></div>',
+        '</div>',
+        '<div class="empty-state" style="padding-top:60px;">',
+          '<div class="empty-icon">🎉</div>',
+          '<h3>太棒了！没有错题</h3>',
+          '<p>继续保持，你已经掌握了所有题目</p>',
+          '<button class="btn btn-primary" data-action="go-home">🏠 返回首页</button>',
+        '</div>',
+      '</div>'
+    ].join('');
+    return;
+  }
+
+  var bankGroupsHtml = '';
+  allEntries.forEach(function(entry) {
+    var isOpen = allEntries.length === 1 ? true : false;
+    bankGroupsHtml += [
+      '<div class="wb-bank-group">',
+        '<button class="wb-bank-header" data-action="toggle-accordion">',
+          '<div class="wb-bank-info">',
+            '<span>📚 ' + escHtml(entry.bank.title) + '</span>',
+            '<span class="wb-bank-count">' + entry.items.length + '道</span>',
+          '</div>',
+          '<span class="chevron' + (isOpen ? ' open' : '') + '">▼</span>',
+        '</button>',
+        '<div class="wb-question-list" style="display:' + (isOpen ? 'block' : 'none') + '">',
+          entry.items.map(function(item) {
+            var q = item.question;
+            var wrongVal = item.wrongIndex;
+
+            // Format wrong answer display
+            var wrongDisplay;
+            if (Array.isArray(wrongVal)) {
+              wrongDisplay = wrongVal.map(function(i) { return getLetter(i) + '. ' + escHtml(q.options[i]); }).join('、');
+            } else if (q.type === 'truefalse') {
+              wrongDisplay = escHtml(q.options[wrongVal] || '?');
+            } else {
+              wrongDisplay = getLetter(wrongVal) + '. ' + escHtml(q.options[wrongVal] || '?');
+            }
+
+            // Format correct answer display
+            var correctIndices = Array.isArray(q.answer) ? q.answer : [q.answer];
+            var correctDisplay;
+            if (q.type === 'truefalse') {
+              correctDisplay = escHtml(q.options[q.answer] || '?');
+            } else {
+              correctDisplay = correctIndices.map(function(i) { return getLetter(i) + '. ' + escHtml(q.options[i]); }).join('、');
+            }
+
+            var typeLabelHtml = '';
+            if (q.type === 'multiple') typeLabelHtml = '<span style="color:var(--warning);font-size:11px;">【多选】</span>';
+            else if (q.type === 'truefalse') typeLabelHtml = '<span style="color:#059669;font-size:11px;">【判断】</span>';
+
+            return [
+              '<div class="wb-question-item">',
+                '<div class="wq-question">' + escHtml(q.question) + ' ' + typeLabelHtml + '</div>',
+                '<div class="wq-answers">',
+                  '<span class="wq-your">❌ 你的答案：' + wrongDisplay + '</span>',
+                  '<span class="wq-correct">✅ 正确答案：' + correctDisplay + '</span>',
+                '</div>',
+                q.explanation ? '<div class="wq-explanation">💡 ' + escHtml(q.explanation) + '</div>' : '',
+              '</div>'
+            ].join('');
+          }).join(''),
+        '</div>',
+      '</div>'
+    ].join('');
+  });
+
+  app.innerHTML = [
+    '<div class="screen wrong-screen">',
+      '<div class="practice-top">',
+        '<button class="back-btn" data-action="go-home">← 返回</button>',
+        '<span style="font-weight:700;font-size:16px;">📕 错题本</span>',
+        '<div style="width:40px;"></div>',
+      '</div>',
+      '<div class="review-btn-row">',
+        '<button class="btn btn-primary btn-sm" data-action="review-all-wrong">🔁 复习全部错题</button>',
+      '</div>',
+      bankGroupsHtml,
+    '</div>'
+  ].join('');
+}
+
+function getWrongBookEntries() {
+  var entries = [];
+  state.banks.forEach(function(bank) {
+    var wbIds = state.wrongBook[bank.id] || [];
+    var wbDetails = state.wrongBookDetails[bank.id] || {};
+    if (wbIds.length === 0) return;
+    var items = wbIds.map(function(qId) {
+      var q = bank.questions.find(function(qq) { return qq.id === qId; });
+      if (!q) return null;
+      return { question: q, wrongIndex: wbDetails[qId] !== undefined ? wbDetails[qId] : -1 };
+    }).filter(Boolean);
+    if (items.length > 0) {
+      entries.push({ bank: bank, bankIndex: state.banks.indexOf(bank), items: items });
+    }
+  });
+  return entries;
+}
+
+function startReviewAllWrong() {
+  // Find the first bank that has wrong questions and start review
+  var entries = getWrongBookEntries();
+  if (entries.length === 0) {
+    showToast('没有错题需要复习', 'warning');
+    return;
+  }
+  // Combine all wrong questions from all banks into a review session
+  // For simplicity, review one bank at a time — use first bank with wrong answers
+  startPractice(entries[0].bankIndex, true);
+}
+
+/* ==================================================================
+   Wrong Book Data Management
+   ================================================================== */
+function addToWrongBook(bankId, questionId, answerIndex) {
+  if (!state.wrongBook[bankId]) state.wrongBook[bankId] = [];
+  if (state.wrongBook[bankId].indexOf(questionId) === -1) {
+    state.wrongBook[bankId].push(questionId);
+  }
+  if (!state.wrongBookDetails[bankId]) state.wrongBookDetails[bankId] = {};
+  // answerIndex can be number (single) or array (multi)
+  state.wrongBookDetails[bankId][questionId] = answerIndex;
+  saveWrongBook();
+}
+
+function removeFromWrongBook(bankId, questionId) {
+  if (state.wrongBook[bankId]) {
+    state.wrongBook[bankId] = state.wrongBook[bankId].filter(function(id) { return id !== questionId; });
+    if (state.wrongBook[bankId].length === 0) delete state.wrongBook[bankId];
+  }
+  if (state.wrongBookDetails[bankId]) {
+    delete state.wrongBookDetails[bankId][questionId];
+    if (Object.keys(state.wrongBookDetails[bankId]).length === 0) delete state.wrongBookDetails[bankId];
+  }
+  saveWrongBook();
+}
+
+function saveWrongBook() {
+  writeLS(LS_KEYS.wrongBook, state.wrongBook);
+  writeLS(LS_KEYS.wrongBookDetails, state.wrongBookDetails);
+}
+
+function saveBanks() {
+  writeLS(LS_KEYS.banks, state.banks);
+}
+
+/* ==================================================================
+   IMPORT / EXPORT SCREEN
+   ================================================================== */
+/* ==================================================================
+   Smart Text Template Parser (for .docx and pasted text)
+   Auto-detects answer from:
+   1. Option markers: A. xxx（正确答案）/ ✓ / ✔ / √ / 【正确】
+   2. Standalone answer line: 答案：A / 正确答案：A / 【答案】A
+   3. Document-end answer key: 参考答案：1.A 2.B 3.C / 1-5: A B C
+   4. Inline answer in question: 题目...（A） / 题目...【答案：A】
+   ================================================================== */
+
+// normalize text: unify line endings and fullwidth chars
+function normalizeText(text) {
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/：/g, ':')
+    .replace(/．/g, '.')   // fullwidth dot → ASCII dot
+    .replace(/（/g, '(')
+    .replace(/）/g, ')')
+    .replace(/【/g, '[')
+    .replace(/】/g, ']')
+    .replace(/、/g, ',')
+    .replace(/　/g, ' '); // fullwidth space → ASCII space
+}
+
+// convert A-D letter to index 0-3
+function letterToIndex(s) {
+  s = (s || '').trim().toUpperCase();
+  if (/^[A-D]$/.test(s)) return s.charCodeAt(0) - 65;
+  if (/^[0-3]$/.test(s)) return parseInt(s, 10);
+  if (/^[1-4]$/.test(s)) return parseInt(s, 10) - 1;
+  return -1;
+}
+
+// check if a line looks like a question start (by sequence number)
+function isQuestionStart(line) {
+  var t = line.trim();
+  if (!t) return false;
+
+  // Must start with: digits + punctuation/space, or "第X题", or "题目："
+  var startsWithNumber = /^(\d{1,3}[.)、,\s]|第\d{1,3}[题条]|([一二三四五六七八九十]+)[、,.\s])/.test(t);
+  var startsWithTopic = /^题目[:：]/.test(t);
+  if (!startsWithNumber && !startsWithTopic) return false;
+
+  // Exclude: option lines (A. B. C. D.)
+  if (/^[A-Da-d][.)、,\s]/.test(t)) return false;
+
+  // Exclude: answer/explanation lines
+  if (/^(答案|正确答案|参考答案|标准答案|解析|[\d]+[-~]\d+)/.test(t)) return false;
+
+  // Exclude: pure answer key lines (e.g. "1.A 2.B 3.C")
+  if (/^\d+[.)、,\s]*[A-Da-d](\s+\d+[.)、,\s]*[A-Da-d])+/.test(t)) return false;
+
+  return true;
+}
+
+// check if line is an answer key section header
+function isAnswerKeyHeader(line) {
+  var t = line.trim();
+  return /^(参考|正确|标准)?答案[:：]?\s*$/.test(t)
+      || /^\[答案\]/.test(t)
+      || /^【答案】/.test(t)
+      || /^答案[:：]?\s*$/.test(t);
+}
+
+// check if a line is part of an answer key
+function isAnswerKeyLine(line) {
+  var t = line.trim();
+  if (!t) return false;
+  // Must look like an answer key: "1.A  2.B  3.C" or "1-5: A B C D" or "1.对 2.错"
+  // The key characteristic: multiple "number + answer" patterns in one line,
+  // OR a range pattern like "1-5: ..."
+  var hasMultipleEntries = /^\d+[.)、,\s]*[A-Da-d]([、,\s]+\d+[.)、,\s]*[A-Da-d]){2,}/i.test(t);
+  var hasMultipleTF = /^\d+[.)、,\s]*(对|错|正确|错误)([、,\s]+\d+[.)、,\s]*(对|错|正确|错误)){2,}/i.test(t);
+  var isRange = /^[\d]+[-~]\d+[:.]?\s*[A-Da-d对错√×✓✗TF\s]+/.test(t);
+  return hasMultipleEntries || hasMultipleTF || isRange;
+}
+
+// Extract answer key from document text
+// Returns array where index = question number (0-based), value = answer index
+function extractAnswerKey(text) {
+  var lines = text.split('\n');
+  var answerMap = [];
+  var inAnswerSection = false;
+
+  for (var i = lines.length - 1; i >= 0; i--) {
+    var line = lines[i].trim();
+
+    // Detect answer section start (scanning backwards)
+    if (isAnswerKeyHeader(line)) {
+      inAnswerSection = true;
+      continue;
+    }
+    if (inAnswerSection && !isAnswerKeyLine(line) && line.length > 0) {
+      break; // exited answer section
+    }
+    if (!inAnswerSection && !isAnswerKeyLine(line)) continue;
+    if (!inAnswerSection) inAnswerSection = true;
+
+    // Parse answer key line
+    // Format 1: "1.A  2.B  3.ABD  4.D  5.AC" — supports multi-letter answers
+    // Also supports T/F: "1.对  2.错  3.A"
+    var matches = line.match(/(\d+)\s*[.)、\s]*\s*([A-Da-d]+|对|错|正确|错误|√|×|✓|✗|T|F|True|False)/gi);
+    if (matches) {
+      matches.forEach(function(m) {
+        var numMatch = m.match(/(\d+)\s*[.)、\s]*\s*([A-Da-d]+|对|错|正确|错误|√|×|✓|✗|T|F|True|False)/i);
+        if (numMatch) {
+          var qNum = parseInt(numMatch[1], 10) - 1;
+          var val = numMatch[2].trim();
+
+          // Check if T/F
+          var tfResult = detectTrueFalseAnswer(val);
+          if (tfResult) {
+            if (qNum >= 0) answerMap[qNum] = { type: 'truefalse', answer: tfResult.answer };
+          } else {
+            // A-D letters
+            var letters = val.toUpperCase().split('');
+            var indices = letters.map(function(l) { return l.charCodeAt(0) - 65; });
+            if (qNum >= 0) {
+              answerMap[qNum] = {
+                type: indices.length === 1 ? 'single' : 'multiple',
+                answer: indices.length === 1 ? indices[0] : indices,
+              };
+            }
+          }
+        }
+      });
+    }
+
+    // Format 2: "1-5: A B C D A" or "1~5 A B C D A"
+    var rangeMatch = line.match(/(\d+)[-~](\d+)[:.]?\s*([A-Da-d\s]+)/);
+    if (rangeMatch) {
+      var start = parseInt(rangeMatch[1], 10) - 1;
+      var letters = rangeMatch[3].trim().split(/\s+/);
+      for (var j = 0; j < letters.length; j++) {
+        var idx = letterToIndex(letters[j]);
+        if (idx >= 0 && (start + j) >= 0) {
+          answerMap[start + j] = idx;
+        }
+      }
+    }
+  }
+
+  return answerMap;
+}
+
+// Detect answer from option text (markers like ✓, 正确答案, etc.)
+// Returns answerIndex (0-3) or -1 if not detected
+function detectAnswerFromOptionMarker(optionText) {
+  // Remove option prefix first (A. / A) / etc.)
+  var text = optionText.replace(/^\(?[A-Da-d]\s*(?:[.)、,:：\s]+|(?=[^\x00-\x7F]))/, '').trim();
+  // Check for marker symbols and patterns (text is already normalized to halfwidth)
+  if (/[✓✔√]/.test(text)) return true;
+  if (/\(正确\)|\(正确答案\)|\(对\)|\[正确\]|\[正确答案\]|\(√\)|\[√\]|\(✓\)|\[✓\]|\(✔\)/.test(text)) return true;
+  return false;
+}
+
+// Clean option text by removing answer markers
+function cleanOptionText(text) {
+  return text
+    .replace(/[✓✔√]/g, '')
+    .replace(/[\(\[][^\)\]]*(正确|正确答案|对|√|✓|✔)[\)\]]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Detect standalone answer line
+// Detect if answer text is a true/false indicator
+// Returns { type: 'truefalse', answer: 0|1 } or null
+function detectTrueFalseAnswer(text) {
+  var t = text.trim();
+  // Match various T/F patterns
+  if (/^(对|正确|√|✓|✔|T|True|TRUE|Yes|YES|是)$/i.test(t)) return { type: 'truefalse', answer: 0 };
+  if (/^(错|错误|×|✗|✘|✕|X|F|False|FALSE|No|NO|否)$/i.test(t)) return { type: 'truefalse', answer: 1 };
+  // Numeric: 1=对 2=错
+  if (t === '1') return { type: 'truefalse', answer: 0 };
+  if (t === '2') return { type: 'truefalse', answer: 1 };
+  return null;
+}
+
+// Parse answer line — returns { answer: number|number[], type: 'single'|'multiple'|'truefalse' } or null
+function parseAnswerLine(line) {
+  var ansm = line.match(/^(正确答案|参考答案|标准答案|答案)[:：]\s*(.*)/);
+  if (!ansm) {
+    ansm = line.match(/^[\[【](答案|正确答案)[\]】]\s*(.*)/);
+  }
+  if (!ansm) return null;
+
+  var rest = ansm[2].trim();
+
+  // Check for inline explanation: "答案：A 解析：xxx"
+  var explPart = '';
+  var explMatch = rest.match(/^(.*?)\s*[解析][:：]\s*(.*)/);
+  if (explMatch) {
+    rest = explMatch[1];
+    explPart = explMatch[2];
+  }
+
+  // ---- Try T/F detection first ----
+  var tfResult = detectTrueFalseAnswer(rest);
+  if (tfResult) {
+    tfResult.explanation = explPart || null;
+    return tfResult;
+  }
+
+  rest = rest.toUpperCase().replace(/\s+/g, '');
+
+  // ---- Detect multi-answer: "AB", "A、B、D", "A,B,D" ----
+  var letters = [];
+  var letterMatches = rest.match(/[A-D]/g);
+  if (letterMatches && letterMatches.length > 0) {
+    letters = letterMatches.map(function(l) { return l.charCodeAt(0) - 65; });
+    var seen = {};
+    letters = letters.filter(function(idx) {
+      if (seen[idx]) return false;
+      seen[idx] = true;
+      return true;
+    });
+  }
+
+  if (letters.length === 0) {
+    var numMatches = rest.match(/\d+/g);
+    if (numMatches) {
+      letters = numMatches.map(function(n) {
+        var num = parseInt(n, 10);
+        return num >= 1 && num <= 4 ? num - 1 : num;
+      }).filter(function(n) { return n >= 0 && n <= 3; });
+    }
+  }
+
+  if (letters.length === 0) return null;
+
+  return {
+    answer: letters.length === 1 ? letters[0] : letters,
+    type: letters.length === 1 ? 'single' : 'multiple',
+    explanation: explPart || null,
+  };
+}
+
+// Parse explanation from an answer line (if inline)
+function parseInlineExplanation(line) {
+  var em = line.match(/[解析][:：]\s*(.*)/);
+  return em ? em[1].trim() : null;
+}
+
+// Detect inline answer in parentheses anywhere in the text
+// Returns { type, answer } or null
+// Patterns: (A), ( B ), (AB), ( 对 ), (√), (答案：A), （　　C　）
+function detectInlineAnswer(questionText) {
+  // Try to find parenthesized answer markers (with optional whitespace padding)
+  var patterns = [
+    // (答案：A) or [答案:A] or 【答案：A】
+    /[\(\[\【]\s*答案[:：]\s*([A-Da-d]+)\s*[\)\]\】]/i,
+    // (  A  ) (  B  ) (  ABD  ) — single or multi letters in parens with optional whitespace
+    /[\(\[\（\【]\s*([A-Da-d]{1,4})\s*[\)\]\）\】]/i,
+    // (  对  ) (  错  ) (  √  ) (  ×  ) (  正确  ) (  错误  ) with whitespace padding
+    /[\(\[\（\【]\s*(对|错|正确|错误|√|×|✓|✗|✕|✔|T|F|True|False|Yes|No)\s*[\)\]\）\】]/i,
+  ];
+
+  for (var pi = 0; pi < patterns.length; pi++) {
+    var m = questionText.match(patterns[pi]);
+    if (m) {
+      var val = m[1].trim().toUpperCase();
+      // Try T/F
+      var tfResult = detectTrueFalseAnswer(m[1].trim());
+      if (tfResult) return tfResult;
+      // Try letter(s)
+      var letters = val.replace(/[^A-D]/g, '').split('');
+      if (letters.length >= 1 && letters.length <= 4) {
+        var seen = {};
+        var indices = [];
+        for (var li = 0; li < letters.length; li++) {
+          var idx = letters[li].charCodeAt(0) - 65;
+          if (!seen[idx]) { seen[idx] = true; indices.push(idx); }
+        }
+        if (indices.length > 0) {
+          return {
+            type: indices.length === 1 ? 'single' : 'multiple',
+            answer: indices.length === 1 ? indices[0] : indices,
+          };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// Clean inline answer markers from question text
+function cleanInlineAnswer(text) {
+  return text
+    // Remove (答案：A) style patterns
+    .replace(/[\(\[\【]\s*答案[:：]\s*[A-Da-d]+\s*[\)\]\】]/gi, '')
+    // Remove ( A ) ( AB ) ( 对 ) ( √ ) — parenthesized answer with optional spaces
+    .replace(/[\(\[\（\【]\s*([A-Da-d]{1,4}|对|错|正确|错误|√|×|✓|✗|✕|✔|T|F|True|False|Yes|No)\s*[\)\]\）\】]/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function parseTextTemplate(text) {
+  var rawText = text;
+  text = normalizeText(text);
+
+  // Pre-process: ensure each question starts on its own line.
+  // Insert newline before patterns like "1.", "2.", "10." that follow
+  // a sentence-ending punctuation or a newline.
+  text = text.replace(/([。！？\n])(\d+\.)\s*/g, '$1\n$2');
+
+  var lines = text.split('\n');
+  var title = '';
+  var questions = [];
+  var questionIdCounter = 0;
+
+  // ===== Step 1: Extract title =====
+  for (var i = 0; i < lines.length; i++) {
+    var tline = lines[i].trim();
+    var titleMatch = tline.match(/^#\s+(.*)/);
+    if (titleMatch) {
+      title = titleMatch[1].trim();
+      break;
+    }
+  }
+  if (!title) title = '未命名题库';
+
+  // ===== Step 2: Extract document-level answer key =====
+  var answerMap = extractAnswerKey(text);
+
+  // ===== Step 3: Split into question blocks by "数字." delimiter =====
+  // Simple rule: a line starting with <digit>. starts a new question.
+  // Exception: lines starting with A-D. are options, not questions.
+  // Exception: pure answer-key lines (multi-entry "1.A 2.B 3.C") are skipped.
+  var blocks = [];
+  var currentBlock = [];
+  var foundFirstQuestion = false;
+
+  for (var j = 0; j < lines.length; j++) {
+    var rawLine = lines[j];
+    var trimmed = rawLine.trim();
+    if (!trimmed) {
+      if (foundFirstQuestion) currentBlock.push(rawLine);
+      continue;
+    }
+
+    // Skip title line
+    if (trimmed.match(/^#\s+/)) continue;
+
+    // Skip document-end answer key section
+    if (isAnswerKeyHeader(trimmed)) {
+      // Stop collecting blocks once we hit the answer key section
+      break;
+    }
+
+    // Check if this line starts a new question: begins with <digit>.
+    var isNewQuestion = /^\d+\./.test(trimmed)
+      && !/^[A-Da-d]\./.test(trimmed)           // not an option like "A."
+      && !/^\d+[-~]\d+/.test(trimmed);           // not a range like "1-5"
+
+    if (isNewQuestion) {
+      if (currentBlock.length > 0 && foundFirstQuestion) {
+        blocks.push(currentBlock);
+      }
+      currentBlock = [];
+      foundFirstQuestion = true;
+    }
+
+    if (foundFirstQuestion) {
+      currentBlock.push(rawLine);
+    }
+  }
+  if (currentBlock.length > 0 && foundFirstQuestion) {
+    blocks.push(currentBlock);
+  }
+
+  // ===== Step 4: Parse each block =====
+  for (var bi = 0; bi < blocks.length; bi++) {
+    var blockLines = blocks[bi];
+    var q = parseQuestionBlock(blockLines, answerMap, bi);
+
+    if (q && q.question) {
+      // Answer resolution already done in parseQuestionBlock
+      // Just ensure it has a valid answer
+      if (typeof q.answer === 'undefined' || q.answer === null) {
+        q.answer = 0;
+        q.type = 'single';
+      }
+
+      questionIdCounter++;
+      q.id = 'q' + questionIdCounter;
+
+      // Ensure options — 2 for T/F, 4 for others
+      if (q.type === 'truefalse') {
+        if (!q.options[0]) q.options[0] = '对';
+        if (!q.options[1]) q.options[1] = '错';
+        q.options = [q.options[0], q.options[1]]; // trim to exactly 2
+      } else {
+        for (var oi = 0; oi < 4; oi++) {
+          if (!q.options[oi]) q.options[oi] = '(选项' + getLetter(oi) + ')';
+        }
+      }
+
+      questions.push(q);
+    }
+  }
+
+  // If still no questions found, try the old blank-line split method
+  if (questions.length === 0) {
+    questions = parseWithBlankLineSplit(text);
+  }
+
+  return {
+    title: title,
+    questions: questions,
+  };
+}
+
+// Parse a single question block
+function parseQuestionBlock(blockLines, answerMap, blockIndex) {
+  var q = {
+    id: '', question: '', options: ['', '', '', ''],
+    type: 'single',
+    answer: 0,
+    explanation: null,
+    _optionMarkerAnswers: [],   // detected from option markers (may be multiple)
+    _parsedAnswer: null,        // { answer, type } from parseAnswerLine
+    _inlineAnswer: null,       // { type, answer } from detectInlineAnswer
+    _answerSet: false,
+  };
+
+  // Pre-process: expand single-line options like "A、xxx  B、xxx  C、xxx  D、xxx"
+  // into individual lines. Cleans answer parens first to avoid false matches.
+  // First part (before first option) → question text, subsequent parts → options.
+  var expandedLines = [];
+  for (var ei = 0; ei < blockLines.length; ei++) {
+    var eline = blockLines[ei].trim();
+    // Strip parenthesized content to avoid matching answer letters like (  C  )
+    var stripped = eline.replace(/[\(\[\（\【][^\)\]\）\】]*[\)\]\）\】]/g, '');
+    var optPatterns = stripped.match(/\b([A-Da-d])(?:[,)\.、\s]|[^\x00-\x7F])/g);
+    if (optPatterns && optPatterns.length >= 3 && !/^(答案|正确答案|解析|参考答案)/.test(eline)) {
+      // Find positions of each option in the ORIGINAL line
+      var splitPositions = [];
+      var searchFrom = 0;
+      for (var oi = 0; oi < optPatterns.length; oi++) {
+        var letter = optPatterns[oi].charAt(0);
+        // Search for this letter followed by common punctuations
+        var pos = -1;
+        var searches = [letter + ',', letter + '.', letter + ')', letter + ' ', letter + '、', letter + '\t'];
+        for (var si = 0; si < searches.length; si++) {
+          var p = eline.indexOf(searches[si], searchFrom);
+          if (p !== -1 && (pos === -1 || p < pos)) pos = p;
+        }
+        if (pos > searchFrom) {
+          splitPositions.push(pos);
+          searchFrom = pos + 1;
+        }
+      }
+      if (splitPositions.length >= 3) {
+        // First segment = question text (before first option)
+        var questionPart = eline.substring(0, splitPositions[0]).trim();
+        if (questionPart) expandedLines.push(questionPart);
+        // Each option = separate line
+        for (var siIdx = 0; siIdx < splitPositions.length; siIdx++) {
+          var start = splitPositions[siIdx];
+          var end = siIdx + 1 < splitPositions.length ? splitPositions[siIdx + 1] : eline.length;
+          var optLine = eline.substring(start, end).trim();
+          if (optLine) expandedLines.push(optLine);
+        }
+      } else {
+        expandedLines.push(blockLines[ei]);
+      }
+    } else {
+      expandedLines.push(blockLines[ei]);
+    }
+  }
+  blockLines = expandedLines;
+
+  var optionIndex = 0;
+  var foundOptionLetters = {};
+  var questionTextParts = [];
+
+  for (var i = 0; i < blockLines.length; i++) {
+    var line = blockLines[i].trim();
+    if (!line) continue;
+
+    // ---- Check for option with A/B/C/D prefix ----
+    var optMatch = line.match(/^\(?([A-Da-d])\s*(?:[.)、,:：\s]+|(?=[^\x00-\x7F]))(.*)/);
+    if (optMatch) {
+      var letter = optMatch[1].toUpperCase();
+      var optIdx = letter.charCodeAt(0) - 65;
+      var optText = optMatch[2].trim();
+
+      var hasMarker = detectAnswerFromOptionMarker(line);
+      optText = cleanOptionText(optText);
+
+      q.options[optIdx] = optText;
+      foundOptionLetters[letter] = true;
+
+      if (hasMarker) {
+        q._optionMarkerAnswers.push(optIdx);
+      }
+      continue;
+    }
+
+    // ---- Check for option with ①②③④ prefix ----
+    var numOptMatch = line.match(/^[①②③④]\s*(.*)/);
+    if (numOptMatch) {
+      var circleMap = { '①': 0, '②': 1, '③': 2, '④': 3 };
+      var circleChar = line.trim().charAt(0);
+      var cIdx = circleMap[circleChar];
+      if (cIdx !== undefined) {
+        var cText = numOptMatch[1].trim();
+        var cHasMarker = detectAnswerFromOptionMarker(line);
+        cText = cleanOptionText(cText);
+        q.options[cIdx] = cText;
+        foundOptionLetters[String.fromCharCode(65 + cIdx)] = true;
+        if (cHasMarker) {
+          q._optionMarkerAnswers.push(cIdx);
+        }
+        continue;
+      }
+    }
+
+    // ---- Check for standalone answer line ----
+    var ansResult = parseAnswerLine(line);
+    if (ansResult) {
+      q._parsedAnswer = ansResult;
+      q._answerSet = true;
+      if (ansResult.explanation) q.explanation = ansResult.explanation;
+      continue;
+    }
+
+    // ---- Check for explanation line ----
+    var exm = line.match(/^[解析][:：]\s*(.*)/);
+    if (exm) {
+      q.explanation = exm[1].trim();
+      continue;
+    }
+
+    // ---- Any other line: treat as question text ----
+    if (/^[\d]+[-~]\d+/.test(line)) continue;
+    if (/^(\d+[.)、\s]*[A-Da-d]\s*)+$/.test(line)) continue;
+
+    // Check for inline answer in parentheses
+    var inlineAns = detectInlineAnswer(line);
+    if (inlineAns) {
+      q._inlineAnswer = inlineAns;
+      line = cleanInlineAnswer(line);
+    }
+
+    if (line) {
+      questionTextParts.push(line);
+    }
+  }
+
+  // Build question text
+  q.question = questionTextParts.join(' ').trim();
+
+  // Remove leading number prefix if present
+  var cleanQ = q.question.match(/^(?:题目[:：]\s*)?(?:\d+[.)、,\s]+|第\d+题[.:、\s]*)?(.*)/);
+  if (cleanQ && cleanQ[1].trim()) {
+    q.question = cleanQ[1].trim();
+  }
+
+  // ---- Determine final answer ----
+  // Priority: option markers > standalone answer line > answer key > inline answer
+
+  if (q._optionMarkerAnswers.length > 0) {
+    q.type = q._optionMarkerAnswers.length === 1 ? 'single' : 'multiple';
+    q.answer = q._optionMarkerAnswers.length === 1
+      ? q._optionMarkerAnswers[0]
+      : q._optionMarkerAnswers.sort(function(a,b){return a-b;});
+  } else if (q._parsedAnswer) {
+    q.type = q._parsedAnswer.type;
+    q.answer = q._parsedAnswer.answer;
+  } else if (answerMap[blockIndex] !== undefined) {
+    // Answer key — stored as { type, answer } object
+    var keyEntry = answerMap[blockIndex];
+    q.type = keyEntry.type || 'single';
+    q.answer = keyEntry.answer;
+  } else if (q._inlineAnswer) {
+    // Inline parenthesized answer like (A) (对) (ABD)
+    q.type = q._inlineAnswer.type;
+    q.answer = q._inlineAnswer.answer;
+  }
+
+  // ---- Auto-detect true/false from options ----
+  // If we found exactly 2 options and they look like 对/错
+  var filledOptions = q.options.filter(function(o) { return o && o.trim(); });
+  if (filledOptions.length === 2) {
+    var optTexts = filledOptions.map(function(o) { return o.trim(); }).join('');
+    if (/^(对|错|正确|错误|√|✓|×|✗)$/.test(filledOptions[0].trim()) &&
+        /^(对|错|正确|错误|√|✓|×|✗)$/.test(filledOptions[1].trim())) {
+      if (q.type === 'single') q.type = 'truefalse';
+    }
+  }
+
+  // ---- Auto-generate T/F options if not found ----
+  if (q.type === 'truefalse') {
+    var hasOptions = q.options.some(function(o) { return o && o.trim(); });
+    if (!hasOptions) {
+      q.options = ['对', '错'];
+    }
+    // Ensure only 2 options for T/F
+    q.options = [q.options[0] || '对', q.options[1] || '错'];
+    // If answer is >1 (shouldn't happen), clamp it
+    if (typeof q.answer === 'number' && q.answer > 1) q.answer = 1;
+  }
+
+  // Clean up internal fields
+  delete q._optionMarkerAnswers;
+  delete q._parsedAnswer;
+  delete q._inlineAnswer;
+  delete q._answerSet;
+
+  return q;
+}
+
+// Fallback: blank-line-based splitting (original method)
+function parseWithBlankLineSplit(text) {
+  var lines = text.split('\n');
+  var title = '';
+  var questions = [];
+  var currentBlock = [];
+  var questionIdCounter = 0;
+
+  for (var i = 0; i < lines.length; i++) {
+    var tline = lines[i].trim();
+    var titleMatch = tline.match(/^#\s+(.*)/);
+    if (titleMatch) {
+      title = titleMatch[1].trim();
+      lines[i] = '';
+      break;
+    }
+  }
+
+  for (var j = 0; j <= lines.length; j++) {
+    if (j === lines.length || lines[j].trim() === '') {
+      if (currentBlock.length > 0) {
+        var blockText = currentBlock.join('\n');
+        // Check if this looks like a question block
+        var looksLikeQuestion = currentBlock.some(function(l) {
+          return /^(题目[:：])|(^\d+[.)、,\s])|(^第\d+题)/.test(l.trim())
+              || /^\(?[A-Da-d]\s*[.)、,:：\s]/.test(l.trim());
+        });
+        if (looksLikeQuestion) {
+          // Use the smart parser on this block
+          var tempText = currentBlock.join('\n');
+          var parsed = parseQuestionBlock(currentBlock, [], 0);
+          if (parsed && parsed.question) {
+            questionIdCounter++;
+            parsed.id = 'q' + questionIdCounter;
+            if (typeof parsed.answer === 'undefined' || parsed.answer === null) {
+              parsed.answer = 0;
+              parsed.type = 'single';
+            }
+            if (parsed.type === 'truefalse') {
+              if (!parsed.options[0]) parsed.options[0] = '对';
+              if (!parsed.options[1]) parsed.options[1] = '错';
+              parsed.options = [parsed.options[0], parsed.options[1]];
+            } else {
+              for (var oi = 0; oi < 4; oi++) {
+                if (!parsed.options[oi]) parsed.options[oi] = '(选项' + getLetter(oi) + ')';
+              }
+            }
+            questions.push(parsed);
+          }
+        }
+        currentBlock = [];
+      }
+    } else {
+      currentBlock.push(lines[j]);
+    }
+  }
+
+  return questions;
+}
+
+var importState = {
+  tab: 'import', // 'import' | 'export'
+  parsedData: null,
+  validationErrors: [],
+};
+
+function renderImport(app) {
+  app.innerHTML = [
+    '<div class="screen import-screen">',
+      '<div class="practice-top" style="margin-bottom:16px;">',
+        '<button class="back-btn" data-action="go-home">← 返回</button>',
+        '<span style="font-weight:700;font-size:16px;">导入 / 导出</span>',
+        '<div style="width:40px;"></div>',
+      '</div>',
+      '<div class="tab-row">',
+        '<button class="tab-btn' + (importState.tab === 'import' ? ' active' : '') + '" data-action="import-tab" data-tab="import">📥 导入题库</button>',
+        '<button class="tab-btn' + (importState.tab === 'export' ? ' active' : '') + '" data-action="import-tab" data-tab="export">📤 导出题库</button>',
+      '</div>',
+      importState.tab === 'import' ? renderImportTab() : renderExportTab(),
+    '</div>'
+  ].join('');
+}
+
+function renderImportTab() {
+  return [
+    '<div class="drop-zone" id="drop-zone">',
+      '<div class="dz-icon">📂</div>',
+      '<div class="dz-title">拖拽题库文件到此处</div>',
+      '<div class="dz-hint">支持 Word 文档 (.docx) 和 JSON (.json)<br>或点击选择文件</div>',
+    '</div>',
+    '<input type="file" accept=".docx,.json" class="file-input-hidden" id="file-input">',
+    '<p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:8px;">— 或者直接粘贴内容（Word模板 / JSON） —</p>',
+    '<details style="margin-bottom:8px;font-size:12px;color:var(--text-secondary);">',
+      '<summary style="cursor:pointer;color:var(--primary);font-weight:600;">📝 查看支持的格式（点击展开）</summary>',
+      '<div style="background:var(--bg-alt);padding:12px;border-radius:var(--radius-sm);margin-top:6px;line-height:1.7;font-size:12px;">',
+        '<b>🔢 题目分割：</b>遇到 <code>1.</code> <code>1．</code>（全角点也行）开头自动切新题<br>',
+        '<b>📋 自动识别：</b>单选 / 多选 / 判断<br><br>',
+
+        '<b>📌 答案识别（按优先级）：</b><br>',
+        '① 括号内嵌：<code>1. 题目（A）</code> <code>1. 题目（　C　）</code> <code>1. 题目（对）</code><br>',
+        '② 选项标记：<code>A. 中央处理器（正确答案）</code> <code>C. ✓硬盘</code><br>',
+        '③ 独立答案行：<code>答案：A</code> <code>正确答案：B</code> <code>【答案】C</code><br>',
+        '④ 末尾答案区：<code>参考答案：1.B 2.C 3.ABD</code><br><br>',
+
+        '<b>典型真题格式（自动兼容）：</b><br>',
+        '<code>1．现代国际结算就是通过银行办理的（　C　）收付业务。A、信用证 B、支票 C、货币 D、汇票</code><br>',
+        '↑ 括号内嵌答案 + 选项同行，自动拆分识别<br><br>',
+        '<code>1．票据的无因性就是票据的基本当事人之间不存在资金关系。（✕）</code><br>',
+        '↑ 判断，自动识别 ✕ ✔ ✓ ✗ 等符号<br><br>',
+        '<code>1．（B）是汇出行应汇款人的申请，拍发加押电报给国外汇入行的汇款方式。</code><br>',
+        '↑ 答案在题首括号内<br><br>',
+
+        '<b>📝 兼容写法一览：</b><br>',
+        '· 题号：<code>1.</code> <code>1．</code> <code>1、</code> <code>1)</code> <code>第1题</code><br>',
+        '· 选项：<code>A.</code> <code>A、</code> <code>A)</code> <code>①②③④</code>（可同行可分行）<br>',
+        '· 答案：字母A-D / 对错√×✕✔ / T/F / 数字0-3<br>',
+        '· 多选：<code>AB</code> <code>A、B</code> <code>A,B</code> <code>[0,1]</code><br>',
+        '· 括号：<code>（A）</code> <code>（　B　）</code> <code>（对）</code> <code>（✕）</code> <code>（ABD）</code><br>',
+        '· 全角/半角自动兼容，空格自动处理',
+      '</div>',
+    '</details>',
+    '<textarea class="json-textarea" id="json-textarea" placeholder=\'在此粘贴内容...&#10;&#10;支持三种方式导入：&#10;1. Word文档 (.docx) — 拖拽文件&#10;2. JSON格式 — 拖拽文件或粘贴&#10;3. 文本模板 — 按格式粘贴（点击上方查看格式）\'></textarea>',
+    '<div style="margin-top:12px;">',
+      '<button class="btn btn-primary btn-block" data-action="validate-import" id="validate-btn">🔍 验证并导入</button>',
+    '</div>',
+    '<div id="validation-area"></div>',
+  ].join('');
+}
+
+function renderExportTab() {
+  if (state.banks.length === 0) {
+    return '<div class="empty-state" style="padding-top:20px;">' +
+      '<div class="empty-icon">📦</div>' +
+      '<h3>没有可导出的题库</h3>' +
+      '<p>请先导入题库</p>' +
+    '</div>';
+  }
+  return [
+    '<div class="export-list">',
+      state.banks.map(function(bank, idx) {
+        return [
+          '<div class="export-item">',
+            '<div class="exp-bank-info">',
+              '<div class="exp-bank-title">📚 ' + escHtml(bank.title) + '</div>',
+              '<div class="exp-bank-count">' + bank.questions.length + ' 题</div>',
+            '</div>',
+            '<button class="btn btn-outline btn-sm" data-action="export-bank" data-bank-index="' + idx + '">📥 导出</button>',
+          '</div>'
+        ].join('');
+      }).join(''),
+    '</div>',
+    '<div style="margin-top:16px;text-align:center;">',
+      '<button class="btn btn-primary" data-action="export-all">📦 导出全部题库</button>',
+    '</div>'
+  ].join('');
+}
+
+function handleFileSelect(file) {
+  var fileName = file.name.toLowerCase();
+  importState.parsedData = null;
+  importState.validationErrors = [];
+  document.getElementById('validation-area').innerHTML = '';
+
+  if (fileName.endsWith('.docx')) {
+    // Word document — use mammoth.js to extract text
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var arrayBuffer = e.target.result;
+      if (typeof mammoth === 'undefined') {
+        showToast('mammoth.js 未加载，请检查网络连接', 'error');
+        return;
+      }
+      mammoth.extractRawText({ arrayBuffer: arrayBuffer })
+        .then(function(result) {
+          var text = result.value;
+          document.getElementById('json-textarea').value = text;
+          // Auto-parse text template
+          var parsed = parseTextTemplate(text);
+          if (parsed.questions.length === 0) {
+            showToast('未能从文档中解析出题目，请检查格式', 'warning');
+          } else {
+            importState.parsedData = [parsed];
+            importState.validationErrors = [];
+            showValidationResult(true, [], [parsed]);
+            showToast('已从 Word 文档中解析出 ' + parsed.questions.length + ' 道题目', 'success');
+          }
+        })
+        .catch(function(err) {
+          showToast('Word 文档解析失败：' + err.message, 'error');
+        });
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    // JSON file — read as text
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById('json-textarea').value = e.target.result;
+    };
+    reader.readAsText(file);
+  }
+}
+
+function validateAndImport() {
+  var textarea = document.getElementById('json-textarea');
+  var raw = textarea.value.trim();
+  if (!raw) {
+    showToast('请粘贴内容或选择文件', 'warning');
+    return;
+  }
+
+  importState.parsedData = null;
+  importState.validationErrors = [];
+
+  // Try JSON first
+  var parsed;
+  try {
+    parsed = JSON.parse(raw);
+    // Looks like JSON — validate with existing JSON validator
+    var banksToImport = Array.isArray(parsed) ? parsed : [parsed];
+    validateJSONBanks(banksToImport);
+    return;
+  } catch (e) {
+    // Not valid JSON — try text template format
+  }
+
+  // Try text template format
+  var templateResult = parseTextTemplate(raw);
+  if (templateResult.questions.length === 0) {
+    showValidationResult(false, [
+      '无法识别内容格式。请确认：',
+      '1. JSON 格式正确',
+      '2. 文本模板格式正确（题目：... A. ... B. ... C. ... D. ... 答案：...）',
+    ]);
+    return;
+  }
+
+  // Parse successful — prepare data (same as JSON path)
+  var processed = [{
+    id: 'bank_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+    title: templateResult.title,
+    questions: templateResult.questions.map(function(q) {
+      return {
+        id: q.id,
+        type: q.type || (Array.isArray(q.answer) ? 'multiple' : 'single'),
+        question: q.question.trim(),
+        options: q.options.map(function(o) { return o.trim(); }),
+        answer: q.answer,
+        explanation: q.explanation && typeof q.explanation === 'string' ? q.explanation.trim() : null,
+      };
+    }),
+    importedAt: new Date().toISOString(),
+    stats: { totalAttempts: 0, correctAttempts: 0, lastPracticedAt: null },
+  }];
+
+  importState.parsedData = processed;
+  importState.validationErrors = [];
+  showValidationResult(true, [], processed);
+}
+
+function validateJSONBanks(banksToImport) {
+  var errors = [];
+
+  banksToImport.forEach(function(bank, bi) {
+    var prefix = banksToImport.length > 1 ? '题库 #' + (bi + 1) + '：' : '';
+
+    if (!bank.title || typeof bank.title !== 'string' || !bank.title.trim()) {
+      errors.push(prefix + '缺少 title（题库名称）');
+    }
+    if (!Array.isArray(bank.questions) || bank.questions.length === 0) {
+      errors.push(prefix + 'questions 必须是非空数组');
+      return;
+    }
+
+    var ids = {};
+    bank.questions.forEach(function(q, qi) {
+      var qPrefix = prefix + '第' + (qi + 1) + '题：';
+      if (!q.id || typeof q.id !== 'string') {
+        errors.push(qPrefix + '缺少 id');
+      } else if (ids[q.id]) {
+        errors.push(qPrefix + 'id "' + q.id + '" 重复');
+      } else {
+        ids[q.id] = true;
+      }
+      if (!q.question || typeof q.question !== 'string' || !q.question.trim()) {
+        errors.push(qPrefix + '缺少 question（题目内容）');
+      }
+      if (!Array.isArray(q.options) || q.options.length !== 4) {
+        errors.push(qPrefix + 'options 必须恰好包含4个选项');
+      } else {
+        q.options.forEach(function(opt, oi) {
+          if (typeof opt !== 'string' || !opt.trim()) {
+            errors.push(qPrefix + '选项' + getLetter(oi) + '不能为空');
+          }
+        });
+      }
+      var isValidAnswer = false;
+      if (typeof q.answer === 'number' && Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3) {
+        isValidAnswer = true;
+        if (!q.type) q.type = 'single';
+      } else if (Array.isArray(q.answer) && q.answer.length >= 1 && q.answer.length <= 4) {
+        isValidAnswer = q.answer.every(function(a) { return typeof a === 'number' && a >= 0 && a <= 3; });
+        if (isValidAnswer && !q.type) q.type = 'multiple';
+      }
+      if (!isValidAnswer) {
+        errors.push(qPrefix + 'answer 必须是 0-3 之间的整数（单选）或 [0,1,3] 数组（多选）');
+      }
+    });
+  });
+
+  if (errors.length > 0) {
+    showValidationResult(false, errors);
+    return;
+  }
+
+  // Validation passed — prepare data
+  var processed = banksToImport.map(function(bank) {
+    return {
+      id: 'bank_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+      title: bank.title.trim(),
+      questions: bank.questions.map(function(q) {
+        var questionType = q.type || (Array.isArray(q.answer) ? 'multiple' : 'single');
+        return {
+          id: q.id,
+          type: questionType,
+          question: q.question.trim(),
+          options: q.options.map(function(o) { return o.trim(); }),
+          answer: q.answer,
+          explanation: q.explanation && typeof q.explanation === 'string' ? q.explanation.trim() : null,
+        };
+      }),
+      importedAt: new Date().toISOString(),
+      stats: { totalAttempts: 0, correctAttempts: 0, lastPracticedAt: null },
+    };
+  });
+
+  importState.parsedData = processed;
+  importState.validationErrors = [];
+  showValidationResult(true, [], processed);
+}
+
+function showValidationResult(passed, errors, data) {
+  var area = document.getElementById('validation-area');
+  if (!area) return;
+
+  if (!passed) {
+    area.innerHTML = [
+      '<div class="validation-result fail">',
+        '<strong>❌ 验证失败</strong>',
+        '<ul class="val-errors">' + errors.map(function(e) { return '<li>' + escHtml(e) + '</li>'; }).join('') + '</ul>',
+      '</div>'
+    ].join('');
+  } else if (data) {
+    var totalQuestions = data.reduce(function(sum, b) { return sum + b.questions.length; }, 0);
+    area.innerHTML = [
+      '<div class="validation-result pass">',
+        '<strong>✅ 格式验证通过</strong>',
+        '<div class="val-preview">',
+          data.map(function(b) {
+            return '题库：「' + escHtml(b.title) + '」共 ' + b.questions.length + ' 题';
+          }).join('<br>'),
+          '<br>合计：' + data.length + ' 个题库，' + totalQuestions + ' 道题目',
+        '</div>',
+      '</div>',
+      '<button class="btn btn-success btn-block" data-action="confirm-import" style="margin-top:8px;">✅ 确认导入</button>'
+    ].join('');
+  }
+}
+
+function confirmImport() {
+  if (!importState.parsedData || importState.parsedData.length === 0) return;
+
+  // Check for duplicate titles before importing
+  var duplicates = [];
+  importState.parsedData.forEach(function(newBank) {
+    for (var i = 0; i < state.banks.length; i++) {
+      if (state.banks[i].title === newBank.title) {
+        duplicates.push({ newBank: newBank, existingIdx: i, title: newBank.title });
+        break;
+      }
+    }
+  });
+
+  if (duplicates.length > 0) {
+    var dupTitles = duplicates.map(function(d) { return d.title; }).join('、');
+    showConfirmOverwrite(duplicates, dupTitles);
+    return;
+  }
+
+  doConfirmImport();
+}
+
+function showConfirmOverwrite(duplicates, dupTitles) {
+  var overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'overwrite-modal';
+  overlay.innerHTML = [
+    '<div class="modal-dialog">',
+      '<h3>题库已存在</h3>',
+      '<p>「' + escHtml(dupTitles) + '」已存在，是否覆盖？<br><small style="color:var(--text-muted);">选"覆盖"将替换旧题库（错题记录保留）<br>选"保留两者"将为新题库自动编号</small></p>',
+      '<div class="modal-actions" style="flex-wrap:wrap;">',
+        '<button class="btn btn-primary" id="ow-overwrite">覆盖</button>',
+        '<button class="btn btn-outline" id="ow-keep-both">保留两者</button>',
+        '<button class="btn btn-outline" id="ow-cancel">取消</button>',
+      '</div>',
+    '</div>'
+  ].join('');
+  document.body.appendChild(overlay);
+
+  document.getElementById('ow-overwrite').addEventListener('click', function() {
+    var el = document.getElementById('overwrite-modal'); if (el) el.remove();
+    duplicates.forEach(function(d) {
+      // Keep wrong book data from old bank
+      var oldId = state.banks[d.existingIdx].id;
+      var newId = d.newBank.id;
+      if (state.wrongBook[oldId]) {
+        state.wrongBook[newId] = state.wrongBook[oldId];
+        delete state.wrongBook[oldId];
+      }
+      if (state.wrongBookDetails[oldId]) {
+        state.wrongBookDetails[newId] = state.wrongBookDetails[oldId];
+        delete state.wrongBookDetails[oldId];
+      }
+      state.banks[d.existingIdx] = d.newBank;
+    });
+    saveBanks();
+    saveWrongBook();
+    showToast('题库已覆盖', 'success');
+    finishImport();
+  });
+
+  document.getElementById('ow-keep-both').addEventListener('click', function() {
+    var el = document.getElementById('overwrite-modal'); if (el) el.remove();
+    // Rename new banks to avoid conflict
+    duplicates.forEach(function(d) {
+      var suffix = ' (' + new Date().toLocaleDateString('zh-CN') + ')';
+      d.newBank.title = d.newBank.title + suffix;
+    });
+    doConfirmImport();
+  });
+
+  document.getElementById('ow-cancel').addEventListener('click', function() {
+    var el = document.getElementById('overwrite-modal'); if (el) el.remove();
+  });
+
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) { var el = document.getElementById('overwrite-modal'); if (el) el.remove(); }
+  });
+}
+
+function doConfirmImport() {
+  importState.parsedData.forEach(function(newBank) {
+    // Check for duplicate title again (may have been renamed)
+    var existingIdx = -1;
+    for (var i = 0; i < state.banks.length; i++) {
+      if (state.banks[i].title === newBank.title) { existingIdx = i; break; }
+    }
+    if (existingIdx >= 0) {
+      state.banks[existingIdx] = newBank;
+    } else {
+      state.banks.push(newBank);
+    }
+  });
+
+  saveBanks();
+  finishImport();
+}
+
+function finishImport() {
+  importState.parsedData = null;
+  importState.validationErrors = [];
+  var textarea = document.getElementById('json-textarea');
+  if (textarea) textarea.value = '';
+  var valArea = document.getElementById('validation-area');
+  if (valArea) valArea.innerHTML = '';
+  showToast('导入成功！', 'success');
+  setTimeout(function() { navigate('home'); }, 600);
+}
+
+function exportBank(bankIndex) {
+  var bank = state.banks[bankIndex];
+  if (!bank) return;
+  var exportData = {
+    title: bank.title,
+    questions: bank.questions.map(function(q) {
+      var obj = { id: q.id, question: q.question, options: q.options, answer: q.answer };
+      if (q.type) obj.type = q.type;
+      if (q.explanation) obj.explanation = q.explanation;
+      return obj;
+    }),
+  };
+  downloadJSON(exportData, sanitizeFilename(bank.title) + '.json');
+  showToast('导出成功！', 'success');
+}
+
+function exportAll() {
+  var exportData = state.banks.map(function(bank) {
+    return {
+      title: bank.title,
+      questions: bank.questions.map(function(q) {
+        var obj = { id: q.id, question: q.question, options: q.options, answer: q.answer };
+        if (q.type) obj.type = q.type;
+        if (q.explanation) obj.explanation = q.explanation;
+        return obj;
+      }),
+    };
+  });
+  downloadJSON(exportData, 'all_banks_' + new Date().toISOString().slice(0,10) + '.json');
+  showToast('全部导出成功！', 'success');
+}
+
+function downloadJSON(data, filename) {
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function sanitizeFilename(name) {
+  return name.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_').substring(0, 100);
+}
+
+/* ==================================================================
+   Delete Bank
+   ================================================================== */
+function deleteBank(bankIndex) {
+  var bank = state.banks[bankIndex];
+  if (!bank) return;
+
+  var overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'delete-modal';
+  overlay.innerHTML = [
+    '<div class="modal-dialog">',
+      '<h3>删除题库</h3>',
+      '<p>确定要删除「' + escHtml(bank.title) + '」吗？<br>此操作不可恢复。</p>',
+      '<div class="modal-actions">',
+        '<button class="btn btn-outline" id="del-cancel">取消</button>',
+        '<button class="btn btn-danger" id="del-confirm">删除</button>',
+      '</div>',
+    '</div>'
+  ].join('');
+  document.body.appendChild(overlay);
+
+  document.getElementById('del-cancel').addEventListener('click', function() {
+    var el = document.getElementById('delete-modal');
+    if (el) el.remove();
+  });
+  document.getElementById('del-confirm').addEventListener('click', function() {
+    var el = document.getElementById('delete-modal');
+    if (el) el.remove();
+    // Remove wrong book entries
+    var bankId = bank.id;
+    delete state.wrongBook[bankId];
+    delete state.wrongBookDetails[bankId];
+    saveWrongBook();
+    // Remove bank
+    state.banks.splice(bankIndex, 1);
+    saveBanks();
+    render();
+    showToast('题库已删除', 'success');
+  });
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) { var el = document.getElementById('delete-modal'); if (el) el.remove(); }
+  });
+}
+
+/* ==================================================================
+   HTML Escape Utility
+   ================================================================== */
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* ==================================================================
+   EVENT DELEGATION
+   ================================================================== */
+document.getElementById('app').addEventListener('click', function(e) {
+  var target = e.target;
+  // Climb up to find data-action
+  while (target && target !== document.getElementById('app')) {
+    if (target.dataset && target.dataset.action) break;
+    target = target.parentElement;
+  }
+  if (!target || !target.dataset) return;
+
+  var action = target.dataset.action;
+  var bankIndex = target.dataset.bankIndex !== undefined ? parseInt(target.dataset.bankIndex, 10) : null;
+  var optionIndex = target.dataset.option !== undefined ? parseInt(target.dataset.option, 10) : null;
+  var tab = target.dataset.tab;
+
+  switch (action) {
+    case 'go-import':
+      importState.tab = 'import';
+      importState.parsedData = null;
+      importState.validationErrors = [];
+      navigate('import');
+      break;
+
+    case 'go-home':
+      navigate('home');
+      break;
+
+    case 'go-wrong-book':
+      navigate('wrongBook');
+      break;
+
+    case 'start-practice':
+      if (bankIndex !== null) startPractice(bankIndex, false);
+      break;
+
+    case 'delete-bank':
+      if (bankIndex !== null) deleteBank(bankIndex);
+      break;
+
+    case 'select-answer':
+      if (optionIndex !== null) selectAnswer(optionIndex);
+      break;
+
+    case 'toggle-multi':
+      if (optionIndex !== null) toggleMultiOption(optionIndex);
+      break;
+
+    case 'submit-multi':
+      submitMultipleAnswer();
+      break;
+
+    case 'continue-practice':
+      advanceQuestion();
+      break;
+
+    case 'quit-practice':
+      quitPractice();
+      break;
+
+    case 'retry-practice':
+      startPractice(state.activeBankIndex, state.isReviewMode);
+      break;
+
+    case 'review-wrong':
+      startPractice(state.activeBankIndex, true);
+      break;
+
+    case 'review-all-wrong':
+      startReviewAllWrong();
+      break;
+
+    case 'toggle-accordion':
+      var header = target;
+      var group = header.parentElement;
+      var list = group.querySelector('.wb-question-list');
+      var chevron = header.querySelector('.chevron');
+      if (list) {
+        var isHidden = list.style.display === 'none';
+        list.style.display = isHidden ? 'block' : 'none';
+        if (chevron) {
+          chevron.classList.toggle('open', isHidden);
+        }
+      }
+      break;
+
+    case 'import-tab':
+      importState.tab = tab;
+      importState.parsedData = null;
+      importState.validationErrors = [];
+      render();
+      break;
+
+    case 'validate-import':
+      validateAndImport();
+      break;
+
+    case 'confirm-import':
+      confirmImport();
+      break;
+
+    case 'export-bank':
+      if (bankIndex !== null) exportBank(bankIndex);
+      break;
+
+    case 'export-all':
+      exportAll();
+      break;
+  }
+});
+
+/* ==================================================================
+   Drop Zone Events (delegated on #app because re-rendered)
+   ================================================================== */
+document.getElementById('app').addEventListener('dragover', function(e) {
+  e.preventDefault();
+  var dropZone = document.getElementById('drop-zone');
+  if (dropZone) dropZone.classList.add('drag-over');
+});
+
+document.getElementById('app').addEventListener('dragleave', function(e) {
+  var dropZone = document.getElementById('drop-zone');
+  if (dropZone) dropZone.classList.remove('drag-over');
+});
+
+document.getElementById('app').addEventListener('drop', function(e) {
+  e.preventDefault();
+  var dropZone = document.getElementById('drop-zone');
+  if (dropZone) dropZone.classList.remove('drag-over');
+  var file = e.dataTransfer.files[0];
+  if (file && (file.name.toLowerCase().endsWith('.json') || file.name.toLowerCase().endsWith('.docx'))) {
+    handleFileSelect(file);
+  } else {
+    showToast('请选择 .docx 或 .json 文件', 'warning');
+  }
+});
+
+document.getElementById('app').addEventListener('click', function(e) {
+  var target = e.target;
+  if (target.id === 'drop-zone' || (target.parentElement && target.parentElement.id === 'drop-zone')) {
+    var fileInput = document.getElementById('file-input');
+    if (fileInput) fileInput.click();
+  }
+});
+
+document.getElementById('app').addEventListener('change', function(e) {
+  if (e.target.id === 'file-input' && e.target.files[0]) {
+    handleFileSelect(e.target.files[0]);
+  }
+});
+
+/* ==================================================================
+   KEYBOARD HANDLING
+   ================================================================== */
+document.addEventListener('keydown', function(e) {
+  // Don't capture if typing in textarea or input
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+
+  var key = e.key.toLowerCase();
+
+  if (state.screen === 'practice' && !state.sessionComplete) {
+    var q = state.sessionQuestions[state.currentQuestionIndex];
+    var isMulti = q && q.type === 'multiple';
+    var isTF = q && q.type === 'truefalse';
+
+    // Number keys: 1-2 for T/F, 1-4 for others
+    var maxKey = isTF ? 2 : 4;
+    if (key === '1' || key === '2' || (!isTF && (key === '3' || key === '4'))) {
+      e.preventDefault();
+      var idx = parseInt(key, 10) - 1;
+      if (isMulti) {
+        toggleMultiOption(idx);
+      } else {
+        selectAnswer(idx);
+      }
+      return;
+    }
+    // Letter keys: a-b for T/F, a-d for others
+    var maxLetter = isTF ? 'b' : 'd';
+    if (key >= 'a' && key <= maxLetter) {
+      e.preventDefault();
+      var idx2 = key.charCodeAt(0) - 97;
+      if (isMulti) {
+        toggleMultiOption(idx2);
+      } else {
+        selectAnswer(idx2);
+      }
+      return;
+    }
+    // Enter to submit multi-select or continue after wrong answer
+    if (key === 'enter') {
+      if (isMulti && Object.keys(state.multiSelections).length > 0 && !state.inputLocked) {
+        e.preventDefault();
+        submitMultipleAnswer();
+        return;
+      }
+      if (state.inputLocked) {
+        e.preventDefault();
+        var continueBtn = document.querySelector('[data-action="continue-practice"]');
+        if (continueBtn) advanceQuestion();
+        return;
+      }
+    }
+    // Space: continue after feedback (non-multi)
+    if (key === ' ' && state.inputLocked && !isMulti) {
+      e.preventDefault();
+      var cb = document.querySelector('[data-action="continue-practice"]');
+      if (cb) advanceQuestion();
+      return;
+    }
+    // Escape to quit
+    if (key === 'escape') {
+      e.preventDefault();
+      quitPractice();
+      return;
+    }
+  }
+
+  // Global escape to close modals
+  if (key === 'escape') {
+    var modals = document.querySelectorAll('.modal-overlay');
+    modals.forEach(function(m) { m.remove(); });
+  }
+});
+
+/* ==================================================================
+   BOOTSTRAP
+   ================================================================== */
+function boot() {
+  initState();
+  render();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+
+})();
+</script>
+
+</body>
+</html>
